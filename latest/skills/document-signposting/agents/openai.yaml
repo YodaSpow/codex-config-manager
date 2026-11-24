@@ -1,0 +1,6 @@
+interface:
+  display_name: "Document Signposting"
+  short_description: "Preserve wording, hierarchy and accepted visual detail"
+  default_prompt: "Use $document-signposting to signpost this text, preserve its substantive wording and accepted presentation choices, and return the treated Markdown."
+policy:
+  allow_implicit_invocation: true
