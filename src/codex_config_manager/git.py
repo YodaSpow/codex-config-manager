@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, urlsplit
@@ -110,8 +112,16 @@ def _tree_contains(repo: Path, revision: str, path: str) -> bool:
     return bool(_run(repo, ["ls-tree", "-r", "--name-only", revision, "--", path]))
 
 
-def repository_status(config: Config) -> dict[str, object]:
-    repo = config.paths.repo_root
+def active_repository(config: Config) -> Path:
+    return (
+        config.paths.publication_repo_root
+        if config.role == "publisher"
+        else config.paths.repo_root
+    )
+
+
+def repository_status(config: Config, repo: Path | None = None) -> dict[str, object]:
+    repo = repo or active_repository(config)
     branch = _run(repo, ["branch", "--show-current"])
     head = _run(repo, ["rev-parse", "HEAD"])
     upstream = f"{config.git.remote}/{config.git.branch}"
@@ -137,7 +147,46 @@ def repository_status(config: Config) -> dict[str, object]:
 
 
 def fetch(config: Config) -> None:
-    _run(config.paths.repo_root, ["fetch", "--quiet", config.git.remote, config.git.branch])
+    _run(active_repository(config), ["fetch", "--quiet", config.git.remote, config.git.branch])
+
+
+def ensure_publication_repository(config: Config, state: dict[str, object]) -> Path:
+    if config.role != "publisher":
+        raise GitSafetyError("publication repository is available only to the publisher role")
+    repo = config.paths.publication_repo_root
+    if repo.exists():
+        if repo.is_symlink() or not repo.is_dir():
+            raise GitSafetyError(f"publication repository target is unsafe: {repo}")
+        return repo
+    if isinstance(state.get("pending_publication"), dict):
+        raise GitSafetyError(
+            "pending publication requires its existing publication repository for exact recovery"
+        )
+    root = config.paths.runtime_state_root
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with tempfile.TemporaryDirectory(prefix=".publication-repository.", dir=root) as directory:
+        candidate = Path(directory) / "repository"
+        _run(
+            root,
+            [
+                "clone",
+                "--quiet",
+                "--single-branch",
+                "--branch",
+                config.git.branch,
+                "--origin",
+                config.git.remote,
+                config.git.url or "",
+                str(candidate),
+            ],
+        )
+        if repo.exists():
+            raise GitSafetyError("publication repository appeared during bootstrap")
+        os.replace(candidate, repo)
+    status = repository_status(config)
+    if status["branch"] != config.git.branch or status["dirty"] or status["ahead"] or status["behind"]:
+        raise GitSafetyError("new publication repository did not match its configured clean branch")
+    return repo
 
 
 def validate_managed_paths_trackable(config: Config, manifest: ManagedManifest) -> None:
@@ -151,7 +200,7 @@ def validate_managed_paths_trackable(config: Config, manifest: ManagedManifest) 
     try:
         result = subprocess.run(
             [GIT, "check-ignore", "--no-index", "-z", "--stdin"],
-            cwd=config.paths.repo_root,
+            cwd=active_repository(config),
             input="\0".join(paths) + "\0",
             capture_output=True,
             text=True,
@@ -167,7 +216,7 @@ def validate_managed_paths_trackable(config: Config, manifest: ManagedManifest) 
     tracked = {
         path
         for path in _run(
-            config.paths.repo_root, ["ls-files", "-z", "--", "latest"]
+            active_repository(config), ["ls-files", "-z", "--", "latest"]
         ).split("\0")
         if path
     }
@@ -177,7 +226,7 @@ def validate_managed_paths_trackable(config: Config, manifest: ManagedManifest) 
 
 
 def require_clean_base(config: Config) -> dict[str, object]:
-    repo = config.paths.repo_root
+    repo = active_repository(config)
     if not (repo / ".git").is_dir():
         raise GitSafetyError("repository .git directory is missing")
     fetch(config)
@@ -228,7 +277,7 @@ def _status_paths(repo: Path) -> list[str]:
 
 
 def stage_managed_transaction(config: Config, expected_skills: tuple[str, ...]) -> list[str]:
-    repo = config.paths.repo_root
+    repo = active_repository(config)
     expected = set(expected_skills)
     has_agents_zip = (config.paths.upload_ready_root / "global-agents.zip").is_file()
     tracked_artifacts = _run(repo, ["ls-files", "--", "upload-ready/global-agents.zip", "upload-ready/skills"])
@@ -258,7 +307,7 @@ def stage_managed_transaction(config: Config, expected_skills: tuple[str, ...]) 
 
 
 def derive_components(config: Config) -> tuple[ComponentChange, ...]:
-    repo = config.paths.repo_root
+    repo = active_repository(config)
     names = _run(repo, ["diff", "--cached", "--name-only", "--no-renames", "--", "latest"])
     components: set[str] = set()
     for path in names.splitlines():
@@ -310,7 +359,7 @@ def commit_and_push(
     *,
     source_fingerprint: str,
 ) -> PublicationCommit | None:
-    repo = config.paths.repo_root
+    repo = active_repository(config)
     staged = _run(repo, ["diff", "--cached", "--name-only"])
     if not staged:
         return None
@@ -344,7 +393,7 @@ def retry_pending(
     pending = state.get("pending_publication")
     if not isinstance(pending, dict):
         return None
-    repo = config.paths.repo_root
+    repo = active_repository(config)
     fetch(config)
     head = _run(repo, ["rev-parse", "HEAD"])
     remote = _run(repo, ["rev-parse", f"{config.git.remote}/{config.git.branch}"])
@@ -392,7 +441,7 @@ def retry_pending(
 
 
 def consumer_fast_forward(config: Config) -> tuple[bool, str]:
-    repo = config.paths.repo_root
+    repo = active_repository(config)
     if _run(repo, ["status", "--porcelain=v1"]):
         raise GitSafetyError("consumer refuses a dirty worktree or index")
     fetch(config)

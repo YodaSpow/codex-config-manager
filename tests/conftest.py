@@ -32,6 +32,8 @@ def make_config(tmp_path: Path):
     def factory(*, role: str = "publisher", machine: str = "MacStudio") -> Config:
         repo = tmp_path / "repo"
         codex = tmp_path / "codex"
+        publication_repo = tmp_path / "state" / "publication-repository"
+        managed_repo = publication_repo if role == "publisher" else repo
         repo.mkdir(exist_ok=True)
         (codex / "skills").mkdir(parents=True, exist_ok=True)
         return Config(
@@ -41,11 +43,12 @@ def make_config(tmp_path: Path):
             paths=PathConfig(
                 codex_root=codex,
                 repo_root=repo,
+                publication_repo_root=publication_repo,
                 runtime_state_root=tmp_path / "state",
                 lock_root=tmp_path / "locks",
                 log_root=tmp_path / "logs",
-                latest_root=repo / "latest",
-                upload_ready_root=repo / "upload-ready",
+                latest_root=managed_repo / "latest",
+                upload_ready_root=managed_repo / "upload-ready",
                 rsync_binary=RSYNC,
             ),
             publisher=PublisherConfig(

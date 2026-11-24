@@ -214,6 +214,22 @@ program:   <repo>/.venv/bin/codex-config-manager-publisher
 
 The plist uses absolute paths, no shell activation and no interactive environment. `RunAtLoad` performs an initial check; the Python settlement state remains separate from launchd cadence.
 
+The LaunchAgent and repository-owned Python environment remain in the ordinary
+development checkout. Managed projection and Git publication use the separate
+publisher-owned clone below the private runtime-state root:
+
+```text
+~/Library/Application Support/codex-config-manager/runtime-state/publication-repository
+```
+
+The publisher creates that clone from the configured remote and branch when an
+eligible publication first needs it. All `latest/`, `upload-ready/`, bounded
+README, staging, pending-retry, commit and push operations occur there. The
+development checkout is not a publication worktree and may retain authorised
+local-only history without entering or blocking a managed transaction. Dirty,
+ahead or diverged publication-repository state still stops safely. The complete
+architecture, status and recovery contract is [Doc 21](21-architecture-managed-publication-repository-isolation.md).
+
 Operator commands:
 
 ```bash
@@ -261,6 +277,9 @@ It is current operational memory, not permanent history. Git commits are the per
 ## Failure and recovery boundaries
 
 - Invalid config, identity, paths, environment, source, rsync, archive or Git state stops before later stages.
+- A failed eligible publication records `publication_status: blocked` and its
+  safe reason in the existing publisher state receipt; settlement eligibility
+  alone is not publication readiness or success.
 - A corrupt/missing state receipt restarts the full settlement period.
 - A boot change or anomalous monotonic relationship cannot make content settle early.
 - Direct GitHub edits must be fast-forwarded before a new publication when there is no local pending commit.

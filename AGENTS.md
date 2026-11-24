@@ -56,8 +56,10 @@ file inside a managed payload.
   publication.
 - Never mix development changes into a `managed-state:` commit. Do not force,
   rewrite history, or create automatic tags or releases.
-- A dirty development checkout blocks unattended publication. Preserve user
-  changes, keep staging path-scoped, and make the blocking state explicit.
+- The unattended publisher uses its isolated publication repository under the
+  private runtime-state root. Dirty, ahead or diverged state there blocks
+  publication and must be made explicit; ordinary development-checkout state
+  remains outside the managed transaction and must never be swept into it.
 
 ## Required reading by task
 

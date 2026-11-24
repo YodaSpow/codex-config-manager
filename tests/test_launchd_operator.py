@@ -72,6 +72,7 @@ def test_status_does_not_create_runtime_directories(make_config, monkeypatch) ->
 
 def test_validation_rejects_dirty_repository_before_source_checks(make_config, monkeypatch) -> None:
     config = make_config()
+    config.paths.publication_repo_root.mkdir(parents=True)
     monkeypatch.setattr("codex_config_manager.validation.validate_environment", lambda unused: {})
     monkeypatch.setattr("codex_config_manager.validation.validate_rsync", lambda unused: {})
     monkeypatch.setattr(

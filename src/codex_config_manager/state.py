@@ -80,6 +80,9 @@ class StateStore:
             "publication_mode": None,
             "pending_publication": None,
             "last_result": None,
+            "publication_status": None,
+            "blocked_reason": None,
+            "blocked_at": None,
         }
 
     def load(self) -> tuple[dict[str, object], str | None]:
@@ -145,6 +148,9 @@ class StateStore:
             state["quiet_since_at"] = None
             state["pending_first_observed_at"] = None
             state["last_result"] = "no managed change"
+            state["publication_status"] = "current"
+            state["blocked_reason"] = None
+            state["blocked_at"] = None
             self.save(state)
             return state, Eligibility(False, True, "matches last published source", 0.0)
 
@@ -154,6 +160,9 @@ class StateStore:
             state["quiet_since_at"] = _iso(current)
             state["quiet_since_monotonic_ns"] = mono
             state["last_result"] = recovery or "managed change observed; settlement started"
+            state["publication_status"] = "settling"
+            state["blocked_reason"] = None
+            state["blocked_at"] = None
             self.save(state)
             return state, Eligibility(False, False, state["last_result"], 0.0)
 
@@ -162,6 +171,9 @@ class StateStore:
             state["quiet_since_monotonic_ns"] = mono
             state["quiet_since_at"] = _iso(current)
             state["last_result"] = "untrusted elapsed time; settlement restarted"
+            state["publication_status"] = "settling"
+            state["blocked_reason"] = None
+            state["blocked_at"] = None
             self.save(state)
             return state, Eligibility(False, False, state["last_result"], 0.0)
         quiet = (mono - quiet_since) / 1_000_000_000
@@ -169,6 +181,9 @@ class StateStore:
         if not settled:
             remaining = max(0, publisher.settle_period - quiet)
             state["last_result"] = f"settling; {remaining:.0f}s remaining"
+            state["publication_status"] = "settling"
+            state["blocked_reason"] = None
+            state["blocked_at"] = None
             self.save(state)
             return state, Eligibility(False, False, state["last_result"], quiet)
 
@@ -209,6 +224,9 @@ class StateStore:
                 else "settled; waiting for next strict scheduled boundary"
             )
         state["last_result"] = reason
+        state["publication_status"] = "eligible" if eligible else "waiting"
+        state["blocked_reason"] = None
+        state["blocked_at"] = None
         self.save(state)
         return state, Eligibility(eligible, True, reason, quiet)
 
@@ -240,6 +258,9 @@ class StateStore:
                 "quiet_since_monotonic_ns": None,
                 "pending_publication": None,
                 "last_result": "publication pushed successfully",
+                "publication_status": "published",
+                "blocked_reason": None,
+                "blocked_at": None,
             }
         )
         if state.get("publication_mode") == "scheduled":
@@ -248,5 +269,16 @@ class StateStore:
             state["last_scheduled_date"] = current.astimezone(
                 ZoneInfo(scheduled_timezone)
             ).date().isoformat()
+        self.save(state)
+        return state
+
+    def record_blocked(self, reason: str, *, now: datetime | None = None) -> dict[str, object]:
+        state, _ = self.load()
+        current = now or datetime.now(UTC)
+        safe_reason = reason.strip() or "unknown publisher failure"
+        state["publication_status"] = "blocked"
+        state["blocked_reason"] = safe_reason
+        state["blocked_at"] = _iso(current)
+        state["last_result"] = f"publication blocked: {safe_reason}"
         self.save(state)
         return state

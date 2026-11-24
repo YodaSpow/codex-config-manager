@@ -17,6 +17,9 @@
   transaction and refuses unrelated repository changes.
 - ✅ Normal documentation, code, tests and configuration changes use a separate
   deliberate project-development lane.
+- ✅ The unattended publisher uses a private isolated publication repository,
+  so legitimate local-only development history cannot enter or immobilise the
+  managed transaction.
 - ⛔ Neither creating a development file nor waiting for publisher settlement
   independently authorises its commit or push.
 
@@ -281,14 +284,20 @@ upload-ready/skills/<validated dynamic skill ZIP set>
 README.md                       bounded generated download section only
 ```
 
-The implementation rejects pre-existing unrelated worktree or index changes,
-stages exact paths with `git add -A -- <paths>`, verifies the resulting index,
-and uses deterministic `managed-state:` commit messages. Documentation, source,
-tests, root `AGENTS.md` and configuration are forbidden from this transaction.
+The implementation performs this work in the publisher-owned isolated clone at
+`<runtime_state_root>/publication-repository`. It rejects pre-existing
+unrelated worktree or index changes in that clone, stages exact paths with
+`git add -A -- <paths>`, verifies the resulting index, and uses deterministic
+`managed-state:` commit messages. Documentation, source, tests, root
+`AGENTS.md` and configuration are forbidden from this transaction.
 
-The publisher must never be broadened to stage `.` or sweep a dirty checkout.
-An unrelated development change is a safe failure requiring development-lane
-resolution, not additional managed publication content.
+The publisher must never be broadened to stage `.` or sweep either checkout.
+Ordinary development changes and local-only commits remain in the development
+checkout and cannot block or enter the managed transaction. Dirty, ahead or
+diverged state in the isolated publication repository is a safe failure that
+must be reported explicitly and resolved without force, stash or unrelated
+staging. [Doc 21](21-architecture-managed-publication-repository-isolation.md)
+defines the isolation and recovery contract.
 
 ### Lane 2 — Deliberate project development
 

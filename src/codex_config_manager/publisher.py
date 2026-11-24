@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -12,10 +13,11 @@ from .artifacts import (
     validate_distribution,
 )
 from .config import Config
-from .errors import GitSafetyError, ValidationError
+from .errors import CCMError, GitSafetyError, ValidationError
 from .environment import validate_environment
 from .git import (
     commit_and_push,
+    ensure_publication_repository,
     github_raw_base,
     require_clean_base,
     retry_pending,
@@ -63,7 +65,7 @@ def _apply_projection(
     *,
     download_base: str,
 ) -> bool:
-    repo = config.paths.repo_root
+    repo = config.paths.publication_repo_root
     readme = repo / "README.md"
     original = readme.read_text(encoding="utf-8")
     rendered = reconcile_readme(
@@ -108,81 +110,91 @@ def _apply_projection(
 def run_publisher(config: Config) -> str:
     logger = configure_logging(config.paths.log_root, "publisher")
     state_store = StateStore(config.paths.runtime_state_root)
-    with execution_lock(config.paths.lock_root, "publisher"):
-        validate_environment(config.paths.repo_root)
-        validate_rsync(config.paths.rsync_binary)
-        state, _ = state_store.load()
-        pending = state.get("pending_publication")
-        if isinstance(pending, dict):
-            if config.publisher.publication.mode == "paused":
-                logger.info("pending publication held because mode is paused")
-                return "pending publication held: paused"
-            commit = retry_pending(config, state_store, state)
+    try:
+        with execution_lock(config.paths.lock_root, "publisher"):
+            validate_environment(config.paths.repo_root)
+            validate_rsync(config.paths.rsync_binary)
+            state, _ = state_store.load()
+            pending = state.get("pending_publication")
+            if isinstance(pending, dict):
+                ensure_publication_repository(config, state)
+                if config.publisher.publication.mode == "paused":
+                    logger.info("pending publication held because mode is paused")
+                    return "pending publication held: paused"
+                commit = retry_pending(config, state_store, state)
+                if commit is None:
+                    raise GitSafetyError("pending publication state is incomplete")
+                fingerprint = str(pending.get("source_fingerprint"))
+                state_store.record_success(
+                    source_fingerprint=fingerprint,
+                    commit_sha=commit.sha,
+                    machine_id=config.machine_id,
+                    components=[item.record() for item in commit.components],
+                    scheduled_timezone=config.publisher.publication.schedule.timezone,
+                )
+                logger.info("retried publication sha=%s components=%s", commit.sha, len(commit.components))
+                return f"publication retry pushed: {commit.sha}"
+
+            manifest = source_manifest(config.paths.codex_root)
+            state, eligibility = state_store.observe(manifest.fingerprint, config.publisher)
+            logger.info(
+                "observation mode=%s settled=%s eligible=%s reason=%s",
+                config.publisher.publication.mode,
+                eligibility.settled,
+                eligibility.eligible,
+                eligibility.reason,
+            )
+            if not eligibility.eligible:
+                return eligibility.reason
+            ensure_publication_repository(config, state)
+            git_status = require_clean_base(config)
+            download_base = github_raw_base(str(git_status["remote_url"]), config.git.branch)
+            with private_candidate(config.paths.codex_root, config.paths.rsync_binary) as (candidate, candidate_manifest):
+                if candidate_manifest.fingerprint != manifest.fingerprint:
+                    raise ValidationError("eligible source changed before private candidate completed")
+                validate_managed_paths_trackable(config, candidate_manifest)
+                _apply_projection(
+                    config,
+                    candidate,
+                    candidate_manifest.skills,
+                    download_base=download_base,
+                )
+            staged = stage_managed_transaction(config, candidate_manifest.skills)
+            if not staged:
+                head = subprocess_head(config.paths.publication_repo_root)
+                state_store.record_success(
+                    source_fingerprint=manifest.fingerprint,
+                    commit_sha=head,
+                    machine_id=config.machine_id,
+                    components=[],
+                    scheduled_timezone=config.publisher.publication.schedule.timezone,
+                )
+                logger.info("source already equals current repository state sha=%s", head)
+                return "managed source already equals published repository state"
+            commit = commit_and_push(
+                config,
+                state_store,
+                state,
+                source_fingerprint=manifest.fingerprint,
+            )
             if commit is None:
-                raise GitSafetyError("pending publication state is incomplete")
-            fingerprint = str(pending.get("source_fingerprint"))
+                raise GitSafetyError("staged transaction disappeared before commit")
             state_store.record_success(
-                source_fingerprint=fingerprint,
+                source_fingerprint=manifest.fingerprint,
                 commit_sha=commit.sha,
                 machine_id=config.machine_id,
                 components=[item.record() for item in commit.components],
                 scheduled_timezone=config.publisher.publication.schedule.timezone,
             )
-            logger.info("retried publication sha=%s components=%s", commit.sha, len(commit.components))
-            return f"publication retry pushed: {commit.sha}"
-
-        manifest = source_manifest(config.paths.codex_root)
-        state, eligibility = state_store.observe(manifest.fingerprint, config.publisher)
-        logger.info(
-            "observation mode=%s settled=%s eligible=%s reason=%s",
-            config.publisher.publication.mode,
-            eligibility.settled,
-            eligibility.eligible,
-            eligibility.reason,
-        )
-        if not eligibility.eligible:
-            return eligibility.reason
-        git_status = require_clean_base(config)
-        download_base = github_raw_base(str(git_status["remote_url"]), config.git.branch)
-        with private_candidate(config.paths.codex_root, config.paths.rsync_binary) as (candidate, candidate_manifest):
-            if candidate_manifest.fingerprint != manifest.fingerprint:
-                raise ValidationError("eligible source changed before private candidate completed")
-            validate_managed_paths_trackable(config, candidate_manifest)
-            _apply_projection(
-                config,
-                candidate,
-                candidate_manifest.skills,
-                download_base=download_base,
-            )
-        staged = stage_managed_transaction(config, candidate_manifest.skills)
-        if not staged:
-            head = subprocess_head(config.paths.repo_root)
-            state_store.record_success(
-                source_fingerprint=manifest.fingerprint,
-                commit_sha=head,
-                machine_id=config.machine_id,
-                components=[],
-                scheduled_timezone=config.publisher.publication.schedule.timezone,
-            )
-            logger.info("source already equals current repository state sha=%s", head)
-            return "managed source already equals published repository state"
-        commit = commit_and_push(
-            config,
-            state_store,
-            state,
-            source_fingerprint=manifest.fingerprint,
-        )
-        if commit is None:
-            raise GitSafetyError("staged transaction disappeared before commit")
-        state_store.record_success(
-            source_fingerprint=manifest.fingerprint,
-            commit_sha=commit.sha,
-            machine_id=config.machine_id,
-            components=[item.record() for item in commit.components],
-            scheduled_timezone=config.publisher.publication.schedule.timezone,
-        )
-        logger.info("publication pushed sha=%s components=%s", commit.sha, len(commit.components))
-        return f"publication pushed: {commit.sha}"
+            logger.info("publication pushed sha=%s components=%s", commit.sha, len(commit.components))
+            return f"publication pushed: {commit.sha}"
+    except (CCMError, OSError, subprocess.SubprocessError) as exc:
+        try:
+            state_store.record_blocked(str(exc))
+        except (OSError, ValueError) as state_exc:
+            logger.error("unable to record publisher blocked state: %s", state_exc)
+        logger.error("publication blocked: %s", exc)
+        raise
 
 
 def subprocess_head(repo: Path) -> str:

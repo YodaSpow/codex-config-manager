@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import subprocess
 from pathlib import Path
 
@@ -9,6 +10,8 @@ from codex_config_manager.errors import GitSafetyError
 from codex_config_manager.git import (
     commit_and_push,
     derive_components,
+    ensure_publication_repository,
+    require_clean_base,
     render_message,
     retry_pending,
     stage_managed_transaction,
@@ -21,6 +24,7 @@ from conftest import REPO_ROOT, run_git
 
 
 def init_repo(repo: Path) -> None:
+    repo.mkdir(parents=True)
     run_git(repo, "init", "-b", "main")
     run_git(repo, "config", "user.name", "Test")
     run_git(repo, "config", "user.email", "test@example.invalid")
@@ -37,7 +41,7 @@ def init_repo(repo: Path) -> None:
 
 def test_component_classification_and_order(make_config) -> None:
     config = make_config()
-    init_repo(config.paths.repo_root)
+    init_repo(config.paths.publication_repo_root)
     (config.paths.latest_root / "AGENTS.md").write_text("new agents")
     (config.paths.latest_root / "skills" / "old-skill" / "SKILL.md").write_text("updated")
     (config.paths.latest_root / "skills" / "new-skill").mkdir()
@@ -59,7 +63,8 @@ def test_component_classification_and_order(make_config) -> None:
 
 def test_initial_untracked_artifact_tree_is_enumerated_by_file(make_config) -> None:
     config = make_config()
-    repo = config.paths.repo_root
+    repo = config.paths.publication_repo_root
+    repo.mkdir(parents=True)
     run_git(repo, "init", "-b", "main")
     run_git(repo, "config", "user.name", "Test")
     run_git(repo, "config", "user.email", "test@example.invalid")
@@ -77,7 +82,7 @@ def test_initial_untracked_artifact_tree_is_enumerated_by_file(make_config) -> N
 
 def test_deletion_is_staged_and_classified(make_config) -> None:
     config = make_config()
-    init_repo(config.paths.repo_root)
+    init_repo(config.paths.publication_repo_root)
     for path in (
         config.paths.latest_root / "skills" / "old-skill" / "SKILL.md",
         config.paths.upload_ready_root / "skills" / "old-skill.zip",
@@ -91,25 +96,25 @@ def test_deletion_is_staged_and_classified(make_config) -> None:
 
 def test_unrelated_dirty_file_is_rejected(make_config) -> None:
     config = make_config()
-    init_repo(config.paths.repo_root)
-    (config.paths.repo_root / "unrelated.txt").write_text("no")
+    init_repo(config.paths.publication_repo_root)
+    (config.paths.publication_repo_root / "unrelated.txt").write_text("no")
     with pytest.raises(GitSafetyError):
         stage_managed_transaction(config, ("old-skill",))
-    assert not run_git(config.paths.repo_root, "diff", "--cached", "--name-only")
+    assert not run_git(config.paths.publication_repo_root, "diff", "--cached", "--name-only")
 
 
 def test_noop_suppresses_staging(make_config) -> None:
     config = make_config()
-    init_repo(config.paths.repo_root)
+    init_repo(config.paths.publication_repo_root)
     assert stage_managed_transaction(config, ("old-skill",)) == []
 
 
 def test_gitignored_candidate_path_is_rejected_before_projection(make_config) -> None:
     config = make_config()
-    init_repo(config.paths.repo_root)
-    (config.paths.repo_root / ".gitignore").write_text("*.secret\n")
-    run_git(config.paths.repo_root, "add", ".gitignore")
-    run_git(config.paths.repo_root, "commit", "-m", "ignore secrets")
+    init_repo(config.paths.publication_repo_root)
+    (config.paths.publication_repo_root / ".gitignore").write_text("*.secret\n")
+    run_git(config.paths.publication_repo_root, "add", ".gitignore")
+    run_git(config.paths.publication_repo_root, "commit", "-m", "ignore secrets")
     manifest = ManagedManifest(
         (
             ManifestEntry("skills/new-skill", "directory"),
@@ -118,18 +123,23 @@ def test_gitignored_candidate_path_is_rejected_before_projection(make_config) ->
     )
     with pytest.raises(GitSafetyError, match="Git-ignored"):
         validate_managed_paths_trackable(config, manifest)
-    assert not run_git(config.paths.repo_root, "status", "--porcelain=v1")
+    assert not run_git(config.paths.publication_repo_root, "status", "--porcelain=v1")
 
 
 def test_already_tracked_ignored_candidate_path_remains_publishable(make_config) -> None:
     config = make_config()
-    init_repo(config.paths.repo_root)
+    init_repo(config.paths.publication_repo_root)
     path = config.paths.latest_root / "skills" / "old-skill" / "vendor.dist"
     path.write_text("tracked")
-    (config.paths.repo_root / ".gitignore").write_text("*.dist\n")
-    run_git(config.paths.repo_root, "add", ".gitignore")
-    run_git(config.paths.repo_root, "add", "-f", str(path.relative_to(config.paths.repo_root)))
-    run_git(config.paths.repo_root, "commit", "-m", "track vendored ignored file")
+    (config.paths.publication_repo_root / ".gitignore").write_text("*.dist\n")
+    run_git(config.paths.publication_repo_root, "add", ".gitignore")
+    run_git(
+        config.paths.publication_repo_root,
+        "add",
+        "-f",
+        str(path.relative_to(config.paths.publication_repo_root)),
+    )
+    run_git(config.paths.publication_repo_root, "commit", "-m", "track vendored ignored file")
     manifest = ManagedManifest(
         (
             ManifestEntry("skills/old-skill", "directory"),
@@ -137,7 +147,7 @@ def test_already_tracked_ignored_candidate_path_remains_publishable(make_config)
         )
     )
     validate_managed_paths_trackable(config, manifest)
-    assert not run_git(config.paths.repo_root, "status", "--porcelain=v1")
+    assert not run_git(config.paths.publication_repo_root, "status", "--porcelain=v1")
 
 
 def test_project_build_ignores_do_not_hide_nested_managed_distributions() -> None:
@@ -174,7 +184,7 @@ def test_git_code_contains_no_force_push() -> None:
 
 def test_failed_push_preserves_exact_commit_and_retry(make_config, tmp_path: Path) -> None:
     config = make_config()
-    repo = config.paths.repo_root
+    repo = config.paths.publication_repo_root
     init_repo(repo)
     remote = tmp_path / "remote.git"
     subprocess.run(["/usr/bin/git", "init", "--bare", str(remote)], check=True, capture_output=True)
@@ -197,3 +207,58 @@ def test_failed_push_preserves_exact_commit_and_retry(make_config, tmp_path: Pat
     retried = retry_pending(config, store, state)
     assert retried is not None and retried.sha == failed_sha
     assert run_git(repo, "rev-parse", "origin/main") == failed_sha
+
+
+def test_local_only_development_commit_does_not_block_or_enter_publication(
+    make_config, tmp_path: Path
+) -> None:
+    config = make_config()
+    seed = tmp_path / "seed"
+    init_repo(seed)
+    remote = tmp_path / "remote.git"
+    subprocess.run(
+        ["/usr/bin/git", "clone", "--bare", str(seed), str(remote)],
+        check=True,
+        capture_output=True,
+    )
+    config.paths.repo_root.rmdir()
+    subprocess.run(
+        ["/usr/bin/git", "clone", "--branch", "main", str(remote), str(config.paths.repo_root)],
+        check=True,
+        capture_output=True,
+    )
+    run_git(config.paths.repo_root, "config", "user.name", "Test")
+    run_git(config.paths.repo_root, "config", "user.email", "test@example.invalid")
+    (config.paths.repo_root / "local-only.txt").write_text("remain local")
+    run_git(config.paths.repo_root, "add", "local-only.txt")
+    run_git(config.paths.repo_root, "commit", "-m", "local-only development")
+    development_head = run_git(config.paths.repo_root, "rev-parse", "HEAD")
+
+    config = replace(config, git=replace(config.git, url=str(remote)))
+    store = StateStore(config.paths.runtime_state_root)
+    ensure_publication_repository(config, store.default())
+    require_clean_base(config)
+    (config.paths.latest_root / "AGENTS.md").write_text("published managed state")
+    stage_managed_transaction(config, ("old-skill",))
+    commit = commit_and_push(
+        config,
+        store,
+        store.default(),
+        source_fingerprint="isolated-fingerprint",
+    )
+    assert commit is not None
+    assert run_git(config.paths.repo_root, "rev-parse", "HEAD") == development_head
+    assert run_git(config.paths.repo_root, "status", "--porcelain=v1") == ""
+    assert run_git(config.paths.publication_repo_root, "rev-parse", "HEAD") == commit.sha
+    assert run_git(config.paths.publication_repo_root, "rev-parse", "origin/main") == commit.sha
+    assert run_git(config.paths.publication_repo_root, "log", "--format=%s", "--all").find(
+        "local-only development"
+    ) == -1
+
+
+def test_missing_publication_repository_refuses_pending_recovery(make_config) -> None:
+    config = make_config()
+    state = StateStore(config.paths.runtime_state_root).default()
+    state["pending_publication"] = {"base_sha": "a" * 40}
+    with pytest.raises(GitSafetyError, match="existing publication repository"):
+        ensure_publication_repository(config, state)

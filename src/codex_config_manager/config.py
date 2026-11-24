@@ -12,7 +12,7 @@ import yaml
 from .duration import parse_duration
 from .errors import ConfigurationError
 from .identity import require_identity
-from .paths import canonical, reject_overlap, repository_paths, require_absolute_directory
+from .paths import canonical, reject_overlap, require_absolute_directory, require_within
 
 MACHINE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,63}$")
 LOCAL_TIME = re.compile(r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -49,6 +49,7 @@ class ConsumerConfig:
 class PathConfig:
     codex_root: Path
     repo_root: Path
+    publication_repo_root: Path
     runtime_state_root: Path
     lock_root: Path
     log_root: Path
@@ -137,7 +138,6 @@ def load_config(
     )
     codex_root = require_absolute_directory(_text(paths["codex_root"], "paths.codex_root"), label="Codex root")
     repo_root = require_absolute_directory(_text(paths["repo_root"], "paths.repo_root"), label="repository root")
-    latest_root, uploads_root, _ = repository_paths(repo_root)
     runtime_root = require_absolute_directory(
         _text(paths["runtime_state_root"], "paths.runtime_state_root"),
         label="runtime state root",
@@ -150,6 +150,18 @@ def load_config(
         _text(paths["log_root"], "paths.log_root"), label="log root", exists=False
     )
     reject_overlap(codex_root, repo_root)
+    publication_repo_root = require_within(
+        runtime_root / "publication-repository",
+        runtime_root,
+        label="publication repository root",
+    )
+    reject_overlap(codex_root, publication_repo_root)
+    reject_overlap(repo_root, publication_repo_root)
+    managed_repo_root = publication_repo_root if role == "publisher" else repo_root
+    latest_root = require_within(managed_repo_root / "latest", managed_repo_root, label="latest root")
+    uploads_root = require_within(
+        managed_repo_root / "upload-ready", managed_repo_root, label="upload-ready root"
+    )
     rsync_binary = canonical(repo_root / ".tools" / "rsync" / "bin" / "rsync")
 
     publisher = _mapping(root["publisher"], "publisher")
@@ -209,6 +221,7 @@ def load_config(
         paths=PathConfig(
             codex_root=codex_root,
             repo_root=repo_root,
+            publication_repo_root=publication_repo_root,
             runtime_state_root=runtime_root,
             lock_root=lock_root,
             log_root=log_root,
