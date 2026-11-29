@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.40 · **Updated:** 16 November 2026
+**Version:** 1.41 · **Updated:** 29 November 2026
 
 ## Purpose
 
@@ -331,6 +331,10 @@ SERVICE_API_KEY=REPLACE_ME
 Mac Mini Plex server (Volumes):
 - `/Volumes/ThunderBay/Plex`
 
+Mac Studio native NFS root mounts (canonical front door):
+- `/Users/spowart/Mounts-NFS/ThunderBay`
+- `/Users/spowart/Mounts-NFS/miniStack 12TB`
+
 Mac Studio SMB Plex mount:
 - `/Users/spowart/Mounts/ThunderBay/Plex`
 
@@ -349,6 +353,11 @@ Mac Studio SMB root mount:
   - whether access is read-only or write-enabled
   - what files or directories may be touched
   - what config entry governs that access
+- The native-NFS roots are the canonical current Mac Studio storage front door for new or explicitly reconciled repository contracts.
+- The existing SMB paths remain documented compatibility surfaces for repositories that have not yet been reconciled to native NFS.
+- When a repository still expects an SMB path, the agent must bring that legacy-path dependency to the operator’s attention as a material reconciliation boundary and identify the affected repository configuration, canonical documentation, or runtime assumption.
+- The agent must not silently substitute NFS, obscure the mismatch, or report only a generic failure. The repository may migrate only through its separately authorised workflow with real-workflow validation and repository-owned evidence.
+- Global path visibility does not prove that a repository is compatible with a path or has migrated to it.
 - Do not hard-code host-specific path assumptions in project code without an explicit project requirement.
 - Prefer one canonical path root configured via project config.
 - If both host styles must be supported, use a resolver/config-based approach rather than brittle host guessing.
