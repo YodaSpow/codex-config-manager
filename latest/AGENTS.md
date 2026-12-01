@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.41 · **Updated:** 29 November 2026
+**Version:** 1.42 · **Updated:** 1 December 2026
 
 ## Purpose
 
@@ -67,6 +67,18 @@ A docs-first, multi-phase project needs an at-a-glance view of phase status, exe
 During project inception, goal design, or later lifecycle work, identify external or operational capabilities that dependent work assumes. Reuse repository-owned proof for established foundations; apply Capability Readiness to unproven or deferred foundations before the first dependent milestone, without blocking unrelated work.
 
 **Outcome:** Authoritative references, safe configuration and secret fixtures, a project-owned baseline connectivity check, and sanitized evidence establish proven readiness or an explicit dependency-scoped state without pulling future feature work forward.
+
+
+### Skill: Mounted Storage Consumer Safety
+
+**Activate with:** `Mounted Storage Consumer Safety` or `$mounted-storage-consumer-safety`.
+
+**Required when relevant:**
+When a new, existing, or legacy repository consumes mounted storage whose pathname may remain as an ordinary backing directory, or adopts or reconciles a mount, prove the exact expected mounted capability before admitting dependent work and again before mutation.
+
+**Relationship:** Capability Readiness identifies and classifies the dependency; Mounted Storage Consumer Safety supplies the specialist proof and continuing consumer safeguards.
+
+**Outcome:** A project-owned mounted identity, authoritative provider adapter, bounded responsiveness proof, fail-closed admission and mutation gates, and repository-owned evidence protect the consumer without authorising mount operations or provider recovery.
 
 
 ### Skill: Semantic Compression (Mode T)
@@ -347,6 +359,7 @@ Mac Studio SMB root mount:
 ### Contract rules
 - These paths are documented operator-managed external surfaces, not automatic project working areas.
 - Documented path existence does not equal permission to touch it.
+- Path existence, directory readability, or successful path translation does not prove that the expected mounted capability is present. When a repository depends on mounted storage, apply `$mounted-storage-consumer-safety`; keep the exact identity and evidence in that repository's configuration and canonical documentation.
 - Repos and agents must treat these paths as read-only by default unless an explicit project contract says otherwise.
 - No repo may reference, inspect, orchestrate, or modify these paths unless the project remit clearly defines:
   - which path roots are in scope
