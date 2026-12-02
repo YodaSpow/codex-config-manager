@@ -32,6 +32,7 @@ Each download contains one complete user-managed skill.
 - [Download heartbeat](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/heartbeat.zip)
 - [Download lens](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/lens.zip)
 - [Download map-project-capabilities](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/map-project-capabilities.zip)
+- [Download mounted-storage-consumer-safety](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/mounted-storage-consumer-safety.zip)
 - [Download operational-modes](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/operational-modes.zip)
 - [Download phase-visibility](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/phase-visibility.zip)
 - [Download project-name-discovery](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/project-name-discovery.zip)

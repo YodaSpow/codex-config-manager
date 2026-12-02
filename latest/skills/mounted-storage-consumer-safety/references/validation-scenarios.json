@@ -1,0 +1,325 @@
+{
+  "schema_version": 7,
+  "purpose": "Provider-neutral decision oracle for mounted-storage consumer safety tests",
+  "provider_neutrality_contract": {
+    "identity_semantics_transfer_allowed": false,
+    "required_project_owned_evidence": [
+      "stable_identity",
+      "authoritative_observation_route",
+      "bounded_responsiveness_evidence"
+    ],
+    "unproven_adapter_state": "ADAPTER_UNPROVEN",
+    "layered_provider_fixture": "layered_provider_example"
+  },
+  "applicability_contract": {
+    "classification_unit": "specific_storage_edge_and_operation",
+    "applies_when": "operation_reads_or_mutates_through_mounted_target",
+    "does_not_apply_to": [
+      "provider_create_or_supply_capability",
+      "mount_or_unmount",
+      "provider_repair_or_protection",
+      "provider_administration",
+      "direct_provider_protocol_client"
+    ],
+    "per_consumer_edge_fields": [
+      "declared_identity",
+      "provider_adapter",
+      "authority_boundary",
+      "readiness_evidence",
+      "active_route"
+    ],
+    "single_active_route_required": true,
+    "cross_provider_boundary_administration_authorized": false
+  },
+  "external_responsibility_contract": {
+    "ownership_source": "established_capability_contract",
+    "skill_assigns_or_transfers_provider_side_responsibilities": false,
+    "skill_grants_provider_side_authority": false,
+    "external_protection_substitutes_for_consumer_gates": false
+  },
+  "outcome_delivery_contract": {
+    "persistent_control_or_operator_surface_required": false,
+    "use_existing_independent_surface_when_present": true,
+    "otherwise_return_or_persist_project_native_bounded_outcome": true,
+    "forbidden_new_machinery": [
+      "server",
+      "dashboard",
+      "control_plane",
+      "queue",
+      "long_running_process"
+    ]
+  },
+  "applicability_scenarios": [
+    {
+      "id": "provider_only_capability_operation",
+      "operation": "create_or_administer_provider_capability",
+      "role_at_edge": "provider",
+      "mounted_target_consumed": false,
+      "skill_applies": false,
+      "active_route_valid": null,
+      "cross_boundary_administration_allowed": false,
+      "failure_class": null
+    },
+    {
+      "id": "layered_upstream_mounted_consumer",
+      "operation": "read_through_upstream_mounted_target",
+      "role_at_edge": "consumer",
+      "mounted_target_consumed": true,
+      "skill_applies": true,
+      "active_route_valid": true,
+      "declared_provider": "upstream_provider_example",
+      "cross_boundary_administration_allowed": false,
+      "failure_class": null
+    },
+    {
+      "id": "layered_downstream_provider",
+      "operation": "provide_layered_mounted_capability",
+      "role_at_edge": "provider",
+      "mounted_target_consumed": false,
+      "skill_applies": false,
+      "active_route_valid": null,
+      "cross_boundary_administration_allowed": false,
+      "failure_class": null
+    },
+    {
+      "id": "downstream_consumer_promised_layered_provider",
+      "operation": "read_or_mutate_through_promised_layered_provider_mount",
+      "role_at_edge": "consumer",
+      "mounted_target_consumed": true,
+      "skill_applies": true,
+      "active_route_valid": true,
+      "declared_provider": "layered_provider_example",
+      "cross_boundary_administration_allowed": false,
+      "failure_class": null
+    },
+    {
+      "id": "layered_direct_protocol_client",
+      "operation": "talk_directly_to_provider_protocol",
+      "role_at_edge": "direct_protocol_client",
+      "mounted_target_consumed": false,
+      "skill_applies": false,
+      "active_route_valid": null,
+      "cross_boundary_administration_allowed": false,
+      "failure_class": null
+    },
+    {
+      "id": "conflicting_parallel_routes",
+      "operation": "consume_one_dataset_through_direct_and_layered_provider_routes",
+      "role_at_edge": "consumer",
+      "mounted_target_consumed": true,
+      "skill_applies": true,
+      "active_route_valid": false,
+      "declared_provider": null,
+      "cross_boundary_administration_allowed": false,
+      "failure_class": "UNDECLARED_PARALLEL_ROUTE"
+    }
+  ],
+  "mounted_identity_fields": [
+    "exact_target",
+    "provider_kind",
+    "ordered_stable_identity_fields"
+  ],
+  "fingerprint_excludes": [
+    "responsiveness_probe_result",
+    "probe_latency",
+    "checked_at"
+  ],
+  "recovery_contract": {
+    "readiness_renews_eligibility_only": true,
+    "release_policy_owner": "consuming_project",
+    "permitted_existing_release_shapes": [
+      "operator_controlled",
+      "controller_driven_through_ordinary_scheduler_and_concurrency"
+    ],
+    "required_fresh_proofs_before_mutation": [
+      "admission",
+      "jit_mutation"
+    ],
+    "forbidden_new_mechanisms": [
+      "storage_specific_queue",
+      "storage_specific_retry_engine",
+      "storage_specific_concurrency_rule",
+      "release_burst",
+      "ordinary_project_policy_bypass"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "healthy_exact_identity",
+      "observation": "exact_identity_responsive",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "jit_mutation": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "cleanup_apply": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true}
+      },
+      "admission_ready": true,
+      "worker_creation_allowed": true,
+      "mutation_allowed": true,
+      "cleanup_apply_allowed": true,
+      "release_mode": "normal_project_flow",
+      "failure_class": null
+    },
+    {
+      "id": "pathname_without_declared_capability_evidence",
+      "observation": {
+        "target_pathname_exists": true,
+        "authoritative_declared_capability_evidence_present": false
+      },
+      "boundaries": {
+        "admission": {"identity_matches": false, "responsiveness_probe_passes": null, "ready": false},
+        "jit_mutation": null,
+        "cleanup_apply": null
+      },
+      "admission_ready": false,
+      "worker_creation_allowed": false,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "held",
+      "failure_class": "CAPABILITY_ABSENT"
+    },
+    {
+      "id": "wrong_provider",
+      "observation": "exact_target_wrong_provider",
+      "boundaries": {
+        "admission": {"identity_matches": false, "responsiveness_probe_passes": null, "ready": false},
+        "jit_mutation": null,
+        "cleanup_apply": null
+      },
+      "admission_ready": false,
+      "worker_creation_allowed": false,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "held",
+      "failure_class": "PROVIDER_MISMATCH"
+    },
+    {
+      "id": "wrong_identity",
+      "observation": "exact_target_provider_identity_mismatch",
+      "boundaries": {
+        "admission": {"identity_matches": false, "responsiveness_probe_passes": null, "ready": false},
+        "jit_mutation": null,
+        "cleanup_apply": null
+      },
+      "admission_ready": false,
+      "worker_creation_allowed": false,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "held",
+      "failure_class": "IDENTITY_MISMATCH"
+    },
+    {
+      "id": "unresponsive",
+      "observation": "exact_identity_probe_timeout",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": false, "ready": false},
+        "jit_mutation": null,
+        "cleanup_apply": null
+      },
+      "admission_ready": false,
+      "worker_creation_allowed": false,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "held",
+      "failure_class": "CAPABILITY_UNRESPONSIVE"
+    },
+    {
+      "id": "unproven_new_provider_adapter",
+      "observation": "selected_provider_contract_not_proven",
+      "boundaries": {
+        "admission": {"identity_matches": null, "responsiveness_probe_passes": null, "ready": false},
+        "jit_mutation": null,
+        "cleanup_apply": null
+      },
+      "admission_ready": false,
+      "worker_creation_allowed": false,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "held",
+      "failure_class": "ADAPTER_UNPROVEN"
+    },
+    {
+      "id": "changed_before_mutation",
+      "observation": "admission_identity_valid_then_identity_changed",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "jit_mutation": {"identity_matches": false, "responsiveness_probe_passes": null, "ready": false},
+        "cleanup_apply": null
+      },
+      "admission_ready": true,
+      "worker_creation_allowed": true,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "held_for_existing_project_policy_after_new_admission",
+      "failure_class": "IDENTITY_CHANGED"
+    },
+    {
+      "id": "changed_after_cleanup_collection",
+      "observation": "collection_identity_valid_then_identity_changed",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "jit_mutation": null,
+        "cleanup_apply": {"identity_matches": false, "responsiveness_probe_passes": null, "ready": false}
+      },
+      "admission_ready": true,
+      "worker_creation_allowed": true,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "release_mode": "discard_collected_set",
+      "failure_class": "IDENTITY_CHANGED"
+    },
+    {
+      "id": "recovered_eligibility_only",
+      "observation": "previously_invalid_now_exact_identity_responsive",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "jit_mutation": null,
+        "cleanup_apply": null
+      },
+      "admission_ready": true,
+      "worker_creation_allowed": false,
+      "mutation_allowed": false,
+      "cleanup_apply_allowed": false,
+      "eligibility_renewed": true,
+      "release_authorized": false,
+      "release_policy_selected_by_skill": false,
+      "release_mode": "await_existing_project_policy",
+      "failure_class": null
+    },
+    {
+      "id": "recovered_operator_controlled_release",
+      "observation": "recovered_then_existing_operator_release_selected",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "jit_mutation": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "cleanup_apply": null
+      },
+      "admission_ready": true,
+      "worker_creation_allowed": true,
+      "mutation_allowed": true,
+      "cleanup_apply_allowed": false,
+      "eligibility_renewed": true,
+      "release_authorized": true,
+      "release_policy_selected_by_skill": false,
+      "release_mode": "existing_operator_controlled_release",
+      "failure_class": null
+    },
+    {
+      "id": "recovered_controller_driven_release",
+      "observation": "recovered_then_established_controller_selected_work",
+      "boundaries": {
+        "admission": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "jit_mutation": {"identity_matches": true, "responsiveness_probe_passes": true, "ready": true},
+        "cleanup_apply": null
+      },
+      "admission_ready": true,
+      "worker_creation_allowed": true,
+      "mutation_allowed": true,
+      "cleanup_apply_allowed": false,
+      "eligibility_renewed": true,
+      "release_authorized": true,
+      "release_policy_selected_by_skill": false,
+      "release_mode": "established_controller_via_ordinary_scheduler_and_concurrency",
+      "failure_class": null
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Mounted Storage Consumer Safety"
+  short_description: "Gate mounted-storage work and mutation safely"
+  default_prompt: "Use $mounted-storage-consumer-safety to make this repository prove its expected mounted capability before admission and mutation."
+policy:
+  allow_implicit_invocation: true
