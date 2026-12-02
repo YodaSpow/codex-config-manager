@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.42 · **Updated:** 1 December 2026
+**Version:** 1.43 · **Updated:** 2 December 2026
 
 ## Purpose
 
@@ -97,6 +97,8 @@ Supplied material must be made shorter or denser without losing meaning, decisio
 Non-project Codex skills live in `/Users/spowart/.codex/skills`. `/Users/spowart/.codex/validation-env` is the dedicated global skill-validation environment; it includes `PyYAML` for the Codex skill validator. Use it to validate a created or updated global skill. This is global Codex infrastructure, not repository guidance.
 
 User-maintained global skills are backed up at `https://github.com/YodaSpow/codex-config-manager/tree/main/latest/skills`. If a skill is reported damaged, inspect its snapshot and commit history there before proposing a repair; the backup may lag behind local state.
+
+**Skill Maker exemption:** Skill work performed within `/Users/spowart/Scripts/skill-maker` is exempt from the global skill staging and change-control rules below; that project's own lifecycle governs it.
 
 ### Skill staging contract
 
