@@ -1,0 +1,4 @@
+interface:
+  display_name: "Human Lane"
+  short_description: "Shape clear human surfaces without losing truth"
+  default_prompt: "Use $human-lane to shape the clearest proportionate human surface from this complete technical material."

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Doc 29 · FSKit readiness reconciliation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1119;
+      --panel: #151d29;
+      --panel-2: #1b2533;
+      --ink: #edf4ff;
+      --muted: #aebdd0;
+      --line: #324155;
+      --blue: #8dc1ff;
+      --green: #79d6a2;
+      --green-bg: #123427;
+      --amber: #ffd083;
+      --amber-bg: #3a2b12;
+      --red: #ff9ca7;
+      --red-bg: #3c1c24;
+      --grey: #bdc7d4;
+      --grey-bg: #252d38;
+      --purple: #c5a6ff;
+      --purple-bg: #2a2242;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .24);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% -10%, rgba(83, 143, 222, .18), transparent 34rem),
+        var(--bg);
+      color: var(--ink);
+      font: 16px/1.62 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: var(--blue); }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    main { width: min(1220px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 72px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 980px; margin-bottom: 14px; font-size: clamp(2.35rem, 6vw, 5.2rem); line-height: .98; letter-spacing: -.055em; }
+    h2 { margin: 46px 0 16px; font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.025em; }
+    h3 { margin-bottom: 7px; font-size: 1.08rem; }
+    p { margin-bottom: 14px; }
+    .hero-topline { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+    .eyebrow { color: var(--blue); font-size: .74rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+    .index-button { display: inline-flex; align-items: center; min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font-size: .8rem; font-weight: 800; line-height: 1; text-decoration: none; white-space: nowrap; }
+    .index-button:hover { border-color: var(--blue); color: var(--blue); transform: translateY(-1px); }
+    .lead { max-width: 850px; color: var(--muted); font-size: 1.13rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+    .pill, .status {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 9px; border-radius: 999px;
+      background: var(--panel-2); color: var(--muted); font-size: .78rem; font-weight: 700;
+    }
+    .status.proven { background: var(--green-bg); color: var(--green); }
+    .status.partial { background: var(--amber-bg); color: var(--amber); }
+    .status.unknown, .status.gap { background: var(--red-bg); color: var(--red); }
+    .status.acceptance { background: var(--purple-bg); color: var(--purple); }
+    .status.rejected { background: var(--grey-bg); color: var(--grey); }
+    .hero-grid, .summary-grid, .lesson-grid, .gate-grid { display: grid; gap: 14px; }
+    .hero-grid { grid-template-columns: repeat(3, 1fr); margin: 28px 0; }
+    .summary-grid { grid-template-columns: repeat(4, 1fr); }
+    .lesson-grid { grid-template-columns: repeat(2, 1fr); }
+    .gate-grid { grid-template-columns: repeat(2, 1fr); }
+    .card {
+      padding: 20px; border: 1px solid var(--line); border-radius: 15px;
+      background: linear-gradient(150deg, rgba(255,255,255,.022), transparent 52%), var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .metric { border-top: 3px solid var(--line); }
+    .metric.proven { border-color: var(--green); }
+    .metric.partial { border-color: var(--amber); }
+    .metric.open { border-color: var(--red); }
+    .metric span { color: var(--muted); font-size: .8rem; }
+    .metric strong { display: block; margin: 3px 0; font-size: 2rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .toolbar {
+      position: sticky; top: 10px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin: 26px 0; padding: 10px; border: 1px solid var(--line); border-radius: 13px;
+      background: rgba(21, 29, 41, .93); box-shadow: var(--shadow); backdrop-filter: blur(12px);
+    }
+    .toolbar span { margin-right: 4px; color: var(--muted); font-size: .82rem; font-weight: 700; }
+    button {
+      min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px;
+      background: var(--panel-2); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 700;
+    }
+    button:hover, button[aria-pressed="true"] { border-color: var(--blue); background: #233650; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+    .north-star { border-left: 4px solid var(--blue); }
+    .north-star strong { color: var(--blue); }
+    .architecture-shell { padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: var(--shadow); }
+    .architecture-map { display: block; width: 100%; height: auto; }
+    .architecture-mobile { display: none; }
+    .mobile-node { padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); text-align: center; }
+    .mobile-node.primary { border-color: var(--blue); }
+    .mobile-node.cache { border-color: var(--green); }
+    .mobile-node.fallback { border-style: dashed; color: var(--muted); }
+    .mobile-node small { display: block; margin-top: 3px; color: var(--muted); }
+    .mobile-arrow { color: var(--blue); text-align: center; font-weight: 800; }
+    .mobile-branch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mobile-lane { display: grid; gap: 8px; align-content: start; }
+    .architecture-map .node { fill: var(--panel-2); stroke: var(--line); stroke-width: 2; }
+    .architecture-map .node.primary { stroke: var(--blue); }
+    .architecture-map .node.cache { stroke: var(--green); }
+    .architecture-map .node.fallback { stroke: var(--muted); stroke-dasharray: 7 6; }
+    .architecture-map .edge { fill: none; stroke: var(--blue); stroke-width: 2.4; marker-end: url(#arrow-head); }
+    .architecture-map .edge.fallback { stroke: var(--muted); stroke-dasharray: 7 6; marker-end: url(#arrow-muted); }
+    .architecture-map .edge.internal { stroke: var(--green); }
+    .architecture-map text { fill: var(--ink); font: 600 15px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .architecture-map .small { fill: var(--muted); font-size: 12px; font-weight: 500; }
+    .architecture-map .edge-label { paint-order: stroke; stroke: var(--panel); stroke-width: 7px; stroke-linejoin: round; }
+    .architecture-map .machine { fill: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+    .authority-contract { border: 2px solid var(--red); background: linear-gradient(145deg, rgba(255, 156, 167, .09), transparent 48%), var(--panel); }
+    .authority-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .authority-surface { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+    .authority-surface strong { display: block; margin-bottom: 5px; color: var(--red); font-size: 1.04rem; }
+    .authority-surface.cache strong { color: var(--green); }
+    .authority-surface p { margin: 0; color: var(--muted); }
+    .authority-warning { margin: 16px 0 0; padding: 12px 14px; border-left: 4px solid var(--amber); background: var(--amber-bg); color: var(--amber); }
+    .lane-grid, .document-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .lane { position: relative; display: flex; min-height: 230px; flex-direction: column; }
+    .lane .kicker, .document-link .kicker { color: var(--blue); font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .lane.background .kicker { color: var(--muted); }
+    .lane .identity { display: grid; min-height: 9.5em; margin: 4px 0 15px; grid-template-rows: 1fr 1fr; }
+    .identity-row { display: grid; grid-template-columns: 5.7rem 1fr; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+    .identity-row:last-child { border-bottom: 1px solid var(--line); }
+    .identity-label, .contribution-label { color: var(--blue); font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .identity-copy { color: var(--ink); font-size: .9rem; }
+    .lane .contribution-block { min-height: 8.4em; }
+    .contribution-label { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+    .contribution-label::before { content: "↳"; color: var(--green); font-size: 1rem; }
+    .lane .contribution { margin-bottom: 0; }
+    .lane ul { margin-bottom: 0; }
+    .lane .boundary { margin-top: auto; color: var(--muted); font-size: .88rem; }
+    .external-link {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+      color: var(--blue); font-size: .86rem; font-weight: 750; text-decoration: none;
+    }
+    .external-link:hover { text-decoration: underline; }
+    .external-link .external-arrow { font-size: 1.05em; line-height: 1; }
+    .join { margin-top: 14px; border-left: 4px solid var(--green); }
+    .join strong { color: var(--green); }
+    .document-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .document-link { display: block; min-height: 155px; color: var(--ink); text-decoration: none; }
+    .document-link:hover { border-color: var(--blue); }
+    .document-link p { margin-bottom: 0; color: var(--muted); }
+    .evidence-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .evidence-link { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--ink); text-decoration: none; }
+    .evidence-link:hover { border-color: var(--blue); }
+    .readiness-list { display: grid; gap: 12px; }
+    .readiness {
+      border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+      overflow: clip;
+    }
+    .readiness[hidden] { display: none; }
+    .readiness summary {
+      display: grid; grid-template-columns: auto minmax(190px, 1fr) auto; gap: 13px; align-items: center;
+      padding: 16px 18px; list-style: none; cursor: pointer;
+    }
+    .readiness summary::-webkit-details-marker { display: none; }
+    .readiness summary::after { content: "+"; color: var(--muted); font-size: 1.35rem; }
+    .readiness[open] summary::after { content: "–"; }
+    .readiness .number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--panel-2); font-weight: 800; }
+    .readiness .title { font-weight: 750; }
+    .readiness .body { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; padding: 0 18px 18px 65px; }
+    .readiness .body section { border-top: 1px solid var(--line); padding-top: 11px; }
+    .label { margin-bottom: 4px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .readiness p, .lesson p, .gate p { margin: 0; }
+    .lesson { padding: 18px 0; border-top: 1px solid var(--line); }
+    .lesson .kicker { color: var(--blue); font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .contract-list, .benefit-list { columns: 2; column-gap: 36px; }
+    .contract-list li, .benefit-list li { break-inside: avoid; margin-bottom: 10px; }
+    ul { padding-left: 1.25rem; }
+    .route-list { display: grid; gap: 9px; }
+    .route { display: grid; grid-template-columns: 1.1fr 1fr 1.5fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .route:last-child { border-bottom: 0; }
+    .route strong { color: var(--red); }
+    .gate { position: relative; padding-left: 54px; }
+    .gate::before {
+      content: attr(data-gate); position: absolute; left: 0; top: 0;
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+      background: #203650; color: var(--blue); font-weight: 800;
+    }
+    .gate .completion { margin-top: 10px; color: var(--muted); }
+    .gate .completion strong { color: var(--green); }
+    .unknowns { width: 100%; border-collapse: collapse; }
+    .unknowns th, .unknowns td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .unknowns th { color: var(--blue); font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+    .unknowns td:first-child { width: 34%; font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    .authority { border-color: #6d3a45; background: linear-gradient(145deg, rgba(255, 110, 125, .08), transparent 42%), var(--panel); }
+    .authority h2 { margin-top: 0; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+    .source-link { white-space: nowrap; }
+    .back-to-top { position: fixed; right: clamp(16px, 3vw, 34px); bottom: clamp(16px, 3vw, 34px); z-index: 20; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: 0 10px 30px rgba(0, 0, 0, .34); color: var(--ink); font-size: 1.35rem; font-weight: 800; line-height: 1; text-decoration: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .back-to-top:hover { border-color: var(--blue); color: var(--blue); transform: translateY(-2px); }
+    .back-to-top:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    @media (max-width: 900px) {
+      .hero-grid, .summary-grid { grid-template-columns: repeat(2, 1fr); }
+      .lane-grid, .document-grid { grid-template-columns: repeat(2, 1fr); }
+      .authority-grid { grid-template-columns: 1fr; }
+      .lesson-grid, .gate-grid { grid-template-columns: 1fr; }
+      .readiness .body { grid-template-columns: 1fr; padding-left: 18px; }
+      .route { grid-template-columns: 1fr; gap: 4px; }
+    }
+    @media (max-width: 620px) {
+      main { width: min(100% - 22px, 1220px); padding-top: 24px; }
+      .hero-topline { align-items: flex-start; }
+      .index-button { min-height: 34px; padding: 6px 10px; }
+      .hero-grid, .summary-grid { grid-template-columns: 1fr; }
+      .lane-grid, .document-grid { grid-template-columns: 1fr; }
+      .readiness summary { grid-template-columns: auto 1fr; }
+      .readiness summary .status { grid-column: 2; justify-self: start; }
+      .readiness summary::after { position: absolute; right: 24px; }
+      .contract-list, .benefit-list { columns: 1; }
+      .toolbar { position: static; }
+      .architecture-map { display: none; }
+      .architecture-mobile { display: grid; gap: 8px; }
+      .mobile-branch { grid-template-columns: 1fr; }
+      .lane .identity, .lane .contribution-block { min-height: 0; }
+      .identity-row { grid-template-columns: 5.4rem 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .back-to-top { transition: none; }
+    }
+    @media print {
+      :root { color-scheme: light; --bg: #fff; --panel: #fff; --panel-2: #f1f3f5; --ink: #111; --muted: #444; --line: #bbb; --blue: #144f8f; --shadow: none; }
+      body { background: white; }
+      .toolbar, .back-to-top, .index-button { display: none; }
+      .card, .readiness { box-shadow: none; break-inside: avoid; }
+      .readiness .body { display: grid !important; }
+      details:not([open]) > *:not(summary) { display: grid; }
+    }
+  </style>
+</head>
+<body>
+<main id="top">
+  <header>
+    <div class="hero-topline">
+      <div class="eyebrow">ThunderMount · Doc 29 · Reconciled 4 December 2026</div>
+      <a class="index-button" href="/docs/">Documentation index →</a>
+    </div>
+    <h1>FSKit North Star readiness reconciliation</h1>
+    <p class="lead">A readable map of what ThunderMount has already proved, what that evidence genuinely de-risks, and what the Apple-native FSKit Pathfinder still has to establish.</p>
+    <div class="meta">
+      <span class="pill">Mode B reconciliation</span>
+      <span class="pill">Doc 28 remains fixed</span>
+      <span class="pill">No implementation authorised</span>
+      <span class="pill">Build 2026-12-04T00:51:01Z</span>
+    </div>
+    <section class="card north-star">
+      <strong>Fixed North Star</strong>
+      <p>One separately identified Apple-native FSKit volume on the Mac Studio, one stable Plex namespace, direct use of the unchanged ThunderMount NFS origin, normal RAM caching above a persistent Studio SSD tier, and no chained or hidden source mount.</p>
+    </section>
+    <div class="hero-grid" aria-label="Current readiness summary">
+      <div class="card metric proven"><span>Proven foundation</span><strong>1</strong><span>Kernel and RAM reuse evidence</span></div>
+      <div class="card metric partial"><span>Partly de-risked</span><strong>6</strong><span>Requirements and acceptance now understood</span></div>
+      <div class="card metric open"><span>Open implementation gaps</span><strong>3</strong><span>FSKit runtime and project-owned cache work</span></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="architecture-title">
+    <h2 id="architecture-title">The fixed North Star, visually</h2>
+    <p class="lead">Doc 28 remains locked. This view exposes the selected challenger architecture without changing its contract: an independent FSKit volume, a direct internal backend, persistent Studio caching and one stable Plex path.</p>
+    <div class="architecture-shell">
+      <svg class="architecture-map" viewBox="0 0 1120 500" role="img" aria-labelledby="architecture-svg-title architecture-svg-desc">
+        <title id="architecture-svg-title">ThunderMount incumbent and FSKit challenger architecture</title>
+        <desc id="architecture-svg-desc">ThunderBay media on the Mac Mini flows through the unchanged ThunderMount Server export. Connection A feeds the independent read-write incumbent volume as context only. Connection B is intrinsically read-only and feeds the FSKit challenger, whose private ThunderBlaze cache alone may write and delete derived state. Only the challenger presents the stable path to Plex in this architecture.</desc>
+        <defs>
+          <marker id="arrow-head" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M1 1L9 5 1 9" fill="none" stroke="var(--blue)" stroke-width="1.8"/></marker>
+          <marker id="arrow-muted" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M1 1L9 5 1 9" fill="none" stroke="var(--muted)" stroke-width="1.8"/></marker>
+        </defs>
+        <text class="machine" x="54" y="34">MAC MINI · AUTHORITY</text>
+        <text class="machine" x="632" y="34">MAC STUDIO · PRESENTATION AND CACHE</text>
+
+        <rect class="node" x="54" y="68" width="250" height="72" rx="12"/>
+        <text x="179" y="97" text-anchor="middle">ThunderBay media</text>
+        <text class="small" x="179" y="119" text-anchor="middle">authoritative · unchanged</text>
+        <path class="edge" d="M179 140V183"/>
+
+        <rect class="node primary" x="54" y="184" width="250" height="80" rx="12"/>
+        <text x="179" y="216" text-anchor="middle">ThunderMount Server</text>
+        <text class="small" x="179" y="238" text-anchor="middle">existing native NFS export</text>
+
+        <path class="edge fallback" d="M304 214H632"/>
+        <text class="small edge-label" x="468" y="199" text-anchor="middle">Connection A · read/write context only</text>
+        <rect class="node fallback" x="632" y="166" width="250" height="82" rx="12"/>
+        <text x="757" y="198" text-anchor="middle">Native NFS volume</text>
+        <text class="small" x="757" y="220" text-anchor="middle">not B's authority model</text>
+
+        <path class="edge" d="M304 244C438 244 480 318 632 318"/>
+        <text class="small edge-label" x="464" y="300" text-anchor="middle">Connection B · own read-only direct backend</text>
+        <rect class="node primary" x="632" y="280" width="250" height="82" rx="12"/>
+        <text x="757" y="312" text-anchor="middle">FSKit challenger volume</text>
+        <text class="small" x="757" y="334" text-anchor="middle">separate identity · no source mount</text>
+
+        <path class="edge" d="M882 321H1018"/>
+        <rect class="node primary" x="1018" y="284" width="88" height="74" rx="12"/>
+        <text x="1062" y="315" text-anchor="middle">Plex</text>
+        <text class="small" x="1062" y="337" text-anchor="middle">one path</text>
+
+        <path class="edge internal" d="M757 362V401"/>
+        <rect class="node cache" x="538" y="402" width="188" height="66" rx="12"/>
+        <rect class="node cache" x="740" y="402" width="188" height="66" rx="12"/>
+        <rect class="node" x="942" y="402" width="164" height="66" rx="12"/>
+        <text x="632" y="428" text-anchor="middle">macOS RAM</text>
+        <text class="small" x="632" y="449" text-anchor="middle">volatile warm tier</text>
+        <text x="834" y="428" text-anchor="middle">ThunderBlaze SSD</text>
+        <text class="small" x="834" y="449" text-anchor="middle">private R/W/delete cache</text>
+        <text x="1024" y="428" text-anchor="middle">NFS origin</text>
+        <text class="small" x="1024" y="449" text-anchor="middle">read-only miss authority</text>
+        <path class="edge internal" d="M726 435H740"/>
+        <path class="edge internal" d="M928 435H942"/>
+      </svg>
+      <div class="architecture-mobile" aria-label="Mobile view of the ThunderMount incumbent and FSKit challenger architecture">
+        <div class="mobile-node">ThunderBay media<small>Mac Mini authority · unchanged</small></div>
+        <div class="mobile-arrow" aria-hidden="true">↓</div>
+        <div class="mobile-node primary">ThunderMount Server<small>existing native NFS export</small></div>
+        <div class="mobile-arrow" aria-hidden="true">↓ two independent connections</div>
+        <div class="mobile-branch">
+          <div class="mobile-lane">
+            <div class="mobile-node fallback">Connection A<small>read/write incumbent context only</small></div>
+            <div class="mobile-arrow" aria-hidden="true">↓</div>
+            <div class="mobile-node fallback">Native NFS volume<small>outside challenger · not B's authority model</small></div>
+          </div>
+          <div class="mobile-lane">
+            <div class="mobile-node primary">Connection B<small>own read-only direct backend · no source mount</small></div>
+            <div class="mobile-arrow" aria-hidden="true">↓</div>
+            <div class="mobile-node primary">FSKit challenger<small>read-only mounted namespace</small></div>
+            <div class="mobile-arrow" aria-hidden="true">↓</div>
+            <div class="mobile-node primary">Plex<small>one stable read-only path</small></div>
+            <div class="mobile-arrow" aria-hidden="true">↓ ordered read tiers</div>
+            <div class="mobile-node cache">macOS RAM<small>volatile warm tier</small></div>
+            <div class="mobile-arrow" aria-hidden="true">↓</div>
+            <div class="mobile-node cache">ThunderBlaze SSD<small>private read/write/replace/invalidate/delete cache</small></div>
+            <div class="mobile-arrow" aria-hidden="true">↓</div>
+            <div class="mobile-node">NFS origin<small>read-only miss authority</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card authority-contract" aria-labelledby="read-only-contract-title">
+    <div class="eyebrow">Biblical guardrail · Doc 32</div>
+    <h2 id="read-only-contract-title">The challenger is read-only; its cache is not</h2>
+    <p class="lead">The three authorities are deliberately different. A cache miss means another read from ThunderBay—not inheritance of the incumbent's write capability.</p>
+    <div class="authority-grid">
+      <article class="authority-surface">
+        <strong>FSKit namespace · READ ONLY</strong>
+        <p>Finder, Plex and every mounted consumer may inspect and read. Content and metadata mutations are rejected.</p>
+      </article>
+      <article class="authority-surface">
+        <strong>Connection B · READ ONLY</strong>
+        <p>The direct NFS backend may fetch authoritative bytes. It cannot write, repair, reconcile or delete origin material.</p>
+      </article>
+      <article class="authority-surface cache">
+        <strong>ThunderBlaze · READ / WRITE / DELETE</strong>
+        <p>The isolated cache may ingest, replace, invalidate and delete its own derived state. It is private and non-authoritative.</p>
+      </article>
+    </div>
+    <p class="authority-warning"><strong>Connection A is not the teachable model for Connection B.</strong> The incumbent remains read/write for established work, but that authority never crosses into the challenger and cache mutations never flow back to NFS.</p>
+  </section>
+
+  <section aria-labelledby="provenance-title">
+    <h2 id="provenance-title">Three provenance lanes, one ThunderMount-owned join</h2>
+    <p class="lead">The references narrow different questions. They are locally pinned evidence for design and test derivation—not dependencies, implementation authority or ThunderMount proof.</p>
+    <div class="lane-grid">
+      <article class="card lane">
+        <div class="kicker">First-class native lane</div>
+        <h3>GHFS</h3>
+        <div class="identity">
+          <div class="identity-row"><div class="identity-label">What it is</div><div class="identity-copy">A macOS FSKit app that mounts GitHub repositories as a read-only volume.</div></div>
+          <div class="identity-row"><div class="identity-label">Why it exists</div><div class="identity-copy">Browse immediately while repositories clone and refresh on demand.</div></div>
+        </div>
+        <div class="contribution-block"><div class="contribution-label">What it teaches ThunderMount</div><p class="contribution">Shows how a real Apple-native FSKit extension is packaged, mounted, populated from remote content and exercised on a Mac.</p></div>
+        <ul><li>FSKit lifecycle</li><li>volume and item handlers</li><li>retained local content</li><li>real-Mac integration tests</li></ul>
+        <p class="boundary"><strong>Does not prove:</strong> direct NFS, Plex semantics or coherent partial-range caching.</p>
+        <a class="external-link" href="https://github.com/indragiek/GHFS" target="_blank" rel="noopener noreferrer" aria-label="Open the GHFS repository in a new tab">Open upstream repository <span class="external-arrow" aria-hidden="true">↗</span></a>
+      </article>
+      <article class="card lane">
+        <div class="kicker">First-class behaviour lane</div>
+        <h3><code>fscache</code></h3>
+        <div class="identity">
+          <div class="identity-row"><div class="identity-label">What it is</div><div class="identity-copy">A Linux FUSE SSD cache, originally released as <code>plex-hot-cache</code>.</div></div>
+          <div class="identity-row"><div class="identity-label">Why it exists</div><div class="identity-copy">Speed up slow NAS/HDD media without changing the application.</div></div>
+        </div>
+        <div class="contribution-block"><div class="contribution-label">What it teaches ThunderMount</div><p class="contribution">Shows how a transparent Plex-oriented cache predicts, retains, invalidates, evicts, falls back and reports its behaviour.</p></div>
+        <ul><li>playback-aware policy</li><li>hit, miss and fallback</li><li>eviction and invalidation</li><li>resilience test ideas</li></ul>
+        <p class="boundary"><strong>Does not prove:</strong> Apple FSKit, a native Mac lifecycle or direct NFS without a mount.</p>
+        <a class="external-link" href="https://github.com/DudeCmonMan/fscache" target="_blank" rel="noopener noreferrer" aria-label="Open the fscache repository in a new tab">Open upstream repository <span class="external-arrow" aria-hidden="true">↗</span></a>
+      </article>
+      <article class="card lane background">
+        <div class="kicker">Background architecture lane</div>
+        <h3>Linux FS-Cache</h3>
+        <div class="identity">
+          <div class="identity-row"><div class="identity-label">What it is</div><div class="identity-copy">A Linux kernel cache subsystem for network filesystems.</div></div>
+          <div class="identity-row"><div class="identity-label">Why it exists</div><div class="identity-copy">Retain requested chunks locally while the remote server stays authoritative.</div></div>
+        </div>
+        <div class="contribution-block"><div class="contribution-label">What it teaches ThunderMount</div><p class="contribution">Shows the established NFS boundary: the server stays authoritative while requested chunks persist in client storage.</p></div>
+        <ul><li>stable cache identity</li><li>chunk validity and invalidation</li><li>cache withdrawal and no-space</li><li>NFS, NetFS and disk-cache separation</li></ul>
+        <p class="boundary"><strong>Does not prove:</strong> an FSKit implementation, Finder presentation or Plex policy.</p>
+        <a class="external-link" href="https://github.com/torvalds/linux" target="_blank" rel="noopener noreferrer" aria-label="Open the Linux repository in a new tab">Open upstream repository <span class="external-arrow" aria-hidden="true">↗</span></a>
+      </article>
+    </div>
+    <div class="card join">
+      <strong>The join remains the project.</strong>
+      <p>ThunderMount must independently combine the native FSKit shell, direct NFS backend, coherent ThunderBlaze range cache, macOS RAM behaviour, Finder contract and real Plex acceptance. Provenance changes what can be learned and tested; it does not change what has been proved.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="documents-title">
+    <h2 id="documents-title">Human reading route</h2>
+    <div class="document-grid">
+      <a class="card document-link" href="../../docs/28-fskit-north-star-proposal.md"><div class="kicker">Start here · fixed</div><h3>Doc 28 · North Star</h3><p>The selected outcome and non-negotiable architecture. Locked and unchanged.</p></a>
+      <a class="card document-link" href="../../docs/29-fskit-north-star-readiness-gap-reconciliation.md"><div class="kicker">Current map</div><h3>Doc 29 · Readiness</h3><p>Known foundations, narrowed risks, open gaps, Pathfinder gates and acceptance boundaries.</p></a>
+      <a class="card document-link" href="../../docs/31-fskit-provenance-reading-guide.md"><div class="kicker">Human and AI route</div><h3>Doc 31 · Reading guide</h3><p>Which provenance lane to open, why it helps and what independent proof still belongs to ThunderMount.</p></a>
+      <a class="card document-link" href="../../docs/30-fskit-upstream-provenance-map.md"><div class="kicker">Exact evidence</div><h3>Doc 30 · Provenance register</h3><p>Pinned revisions, licences, local scope, contribution hierarchy and controlled refresh rules.</p></a>
+      <a class="card document-link" href="../../docs/32-fskit-challenger-read-only-authority-contract.md"><div class="kicker">ThunderBay protection</div><h3>Doc 32 · Read-only contract</h3><p>No reverse path into Plex media: read-only FSKit namespace, read-only NFS origin access and privately writable non-authoritative cache state.</p></a>
+      <a class="card document-link" href="../../docs/34-fskit-challenger-read-lifecycle-and-persistent-cache-state-machine.md"><div class="kicker">Lifecycle walkthrough</div><h3>Doc 34 · Read and cache lifecycle</h3><p>First read, immediate playback, persistent enrichment, validated promotion, later SSD reuse, eviction and safe NFS fallback.</p></a>
+    </div>
+    <div class="evidence-links" aria-label="Supporting ThunderMount evidence">
+      <a class="evidence-link" href="../../docs/15-native-nfs-client-launcher-and-live-reconciliation-proof.md">Doc 15 · Incumbent mount</a>
+      <a class="evidence-link" href="../../docs/16-thundermount-app-front-door-and-deferred-native-companion.md">Doc 16 · Human front door</a>
+      <a class="evidence-link" href="../../docs/19-client-native-nfs-cache-diagnostic-and-evidence-handoff.md">Doc 19 · Cache observation</a>
+      <a class="evidence-link" href="../../docs/20-studio-side-rclone-vfs-tiered-cache-option.md">Doc 20 · Cache policy precedent</a>
+      <a class="evidence-link" href="../../docs/23-native-nfs-locking-correction-and-blackmagic-performance-proof.md">Doc 23 · Locking and performance</a>
+      <a class="evidence-link" href="../../docs/24-native-nfs-backing-directory-recovery-and-protection.md">Doc 24 · Fail-closed safety</a>
+      <a class="evidence-link" href="../../docs/27-smb-nfs-root-ownership-and-finder-metadata-presentation-diagnostic.md">Doc 27 · Finder contract</a>
+    </div>
+  </section>
+
+  <nav class="toolbar" aria-label="Readiness filters">
+    <span>Sticker book</span>
+    <button type="button" data-filter="all" aria-pressed="true">All 10</button>
+    <button type="button" data-filter="proven" aria-pressed="false">✓ Proven</button>
+    <button type="button" data-filter="partial" aria-pressed="false">⚠ Partial</button>
+    <button type="button" data-filter="open" aria-pressed="false">✕ Open</button>
+    <button type="button" id="expand-all">Expand all</button>
+    <button type="button" id="collapse-all">Collapse all</button>
+  </nav>
+
+  <section aria-labelledby="legend-title">
+    <h2 id="legend-title">How to read the map</h2>
+    <p>Filled cells stop proven ThunderMount facts being rediscovered as unknowns. They do not claim that FSKit already provides the same capability.</p>
+    <div class="legend">
+      <span class="status proven">✓ Proven foundation</span>
+      <span class="status partial">⚠ Partly de-risked</span>
+      <span class="status unknown">✕ FSKit readiness unknown</span>
+      <span class="status gap">✕ Project-owned gap</span>
+      <span class="status acceptance">◌ Future acceptance</span>
+      <span class="status partial">◇ Reference provenance</span>
+      <span class="status rejected">— Rejected mismatch</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="readiness-title">
+    <h2 id="readiness-title">The ten readiness areas</h2>
+    <div class="readiness-list">
+      <details class="readiness" data-group="open">
+        <summary><span class="number">1</span><span class="title">FSKit runtime</span><span class="status unknown">✕ Unknown</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>ThunderMount owns signed native app identities and a proven human mount front door, but neither proves an FSKit extension.</p></section><section><div class="label">Reference provenance · GHFS</div><p>A real FSKit extension lifecycle supplies source and test patterns for an independent fixture; it is not local runtime proof.</p></section><section><div class="label">Still empty</div><p>Target macOS support, SDK/API shape, packaging, entitlements, signing, installation, loading, mount and clean unload.</p></section><section><div class="label">Smallest next proof</div><p>Derive the minimal lifecycle fixture, then mount and unmount a project-owned read-only FSKit volume with its own identity.</p></section></div>
+      </details>
+      <details class="readiness" data-group="partial">
+        <summary><span class="number">2</span><span class="title">Independent identity</span><span class="status partial">⚠ Partial</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>Name, icon, owner presentation and human-visible metadata are now explicit acceptance requirements. Separately named fixtures can coexist.</p></section><section><div class="label">Still empty</div><p>Whether FSKit exposes stable volume name, identifier, Finder artwork and access presentation without AppleDouble ceremony.</p></section><section><div class="label">Smallest next proof</div><p>Mount beside the incumbent and capture Finder identity, Get Info ownership, artwork, remount persistence and absence of collision.</p></section></div>
+      </details>
+      <details class="readiness" data-group="partial">
+        <summary><span class="number">3</span><span class="title">Direct network backend and Server compatibility</span><span class="status partial">⚠ Partial</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>The NFSv3 source, direct Thunderbolt route, production exports, native locking and provider restart are live-proven.</p></section><section><div class="label">Reference provenance · Linux FS-Cache</div><p>NFS authority with persistent client caching has established lineage; the Mac transport and ThunderMount join remain unsupplied.</p></section><section><div class="label">Still empty</div><p>No direct NFS client exists inside FSKit. Concurrent logical clients, file handles, authentication, reconnect and failure isolation remain open.</p></section><section><div class="label">Smallest next proof</div><p>Read a bounded hierarchy through a direct backend connection while the incumbent stays mounted, with no hidden mount or Server change.</p></section></div>
+      </details>
+      <details class="readiness" data-group="partial">
+        <summary><span class="number">4</span><span class="title">Stable namespace</span><span class="status partial">⚠ Partial</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>Deterministic mount targets, idempotent reconciliation and fail-closed backing-directory protection are proved.</p></section><section><div class="label">Reference provenance · GHFS</div><p>Volume, item, lookup and enumeration tests can inform independent stable-identity fixtures.</p></section><section><div class="label">Still empty</div><p>ThunderMount FSKit enumeration, stable identifiers, rename observation, replacement handling and a Plex-suitable hierarchy.</p></section><section><div class="label">Smallest next proof</div><p>Expose a bounded read-only hierarchy with stable IDs across enumeration, remount and backend refresh.</p></section></div>
+      </details>
+      <details class="readiness" data-group="partial">
+        <summary><span class="number">5</span><span class="title">Read and seek semantics</span><span class="status partial">⚠ Partial</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>Real read/write, cross-host locking and packaged Blackmagic operation are proven. Cold ThunderBay reads were about 115–146 MB/s.</p></section><section><div class="label">Still empty</div><p>FSKit open/close, ranged reads, random seeks, sidecars, partial cache files, concurrent readers and Plex's exact access sequence.</p></section><section><div class="label">Smallest next proof</div><p>Serve deterministic local files and then bounded backend files; prove sequential read, random seek, reopen, sidecars and concurrent read-only access.</p></section></div>
+      </details>
+      <details class="readiness" data-group="proven">
+        <summary><span class="number">6</span><span class="title">Kernel cache interaction</span><span class="status proven">✓ Foundation</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>Volatile Studio warm reads reached 1.7–4.1 GB/s while only 0.6–4.8% of source bytes crossed the direct route on the second copy.</p></section><section><div class="label">Still empty</div><p>How FSKit data handlers interact with kernel caching, and how that differs from the project-owned persistent tier.</p></section><section><div class="label">Smallest next proof</div><p>Instrument a minimal FSKit read twice and use an approved discriminator so SSD cache is never inferred from RAM speed alone.</p></section></div>
+      </details>
+      <details class="readiness" data-group="open">
+        <summary><span class="number">7</span><span class="title">Persistent SSD cache</span><span class="status gap">✕ Project gap</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>Population, eviction, freshness, recovery and failure concerns are defined. ThunderBlaze is the intended local tier, not yet cache proof.</p></section><section><div class="label">Reference provenance · two cache lanes</div><p><code>fscache</code> supplies Plex-facing policy and resilience ideas; Linux FS-Cache supplies chunk, keying, culling and withdrawal precedent.</p></section><section><div class="label">Still empty</div><p>ThunderMount cache format, range validity, hydration journal, eviction, free-space protection, restart reuse, corruption handling and wear policy.</p></section><section><div class="label">Smallest next proof</div><p>Derive bounded range and no-space fixtures, then prove retained SSD data serves a later read after RAM is excluded.</p></section></div>
+      </details>
+      <details class="readiness" data-group="open">
+        <summary><span class="number">8</span><span class="title">Source coherence</span><span class="status gap">✕ Project gap</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>The source remains authoritative, and creates, moves, renames, deletes and replacements must become discoverable.</p></section><section><div class="label">Reference provenance · cache lanes</div><p><code>fscache</code> and Linux FS-Cache expose invalidation, stale-I/O and fallback hazards from different layers.</p></section><section><div class="label">Still empty</div><p>ThunderMount change detection, attribute validity, refresh, open-file coherence, stale-range invalidation and offline-age policy.</p></section><section><div class="label">Smallest next proof</div><p>Apply a bounded source-change matrix for create, rename, replace, delete and an already-open file.</p></section></div>
+      </details>
+      <details class="readiness" data-group="partial">
+        <summary><span class="number">9</span><span class="title">Failure isolation</span><span class="status partial">⚠ Partial</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>Current mounts fail closed; ordinary directories cannot impersonate them; provider, Client and human acceptance are separated.</p></section><section><div class="label">Reference provenance · all three lanes</div><p>GHFS supplies lifecycle cases; <code>fscache</code> supplies resilience cases; Linux FS-Cache supplies cache-loss and no-space cases.</p></section><section><div class="label">Still empty</div><p>ThunderMount extension crash, backend loss, stale handles, partial hydration, corruption, full disk, interrupted eviction and Studio restart.</p></section><section><div class="label">Smallest next proof</div><p>Fault-inject one boundary at a time and prove the incumbent and authoritative media remain untouched.</p></section></div>
+      </details>
+      <details class="readiness" data-group="partial">
+        <summary><span class="number">10</span><span class="title">Plex suitability</span><span class="status acceptance">◌ Future acceptance</span></summary>
+        <div class="body"><section><div class="label">Filled</div><p>The required one-path experience and isolated-library boundary are defined. Blackmagic is real workload evidence, not Plex evidence.</p></section><section><div class="label">Reference provenance · fscache</div><p>Playback-versus-scanner discrimination, look-ahead and bounded prefetch can inform independent Plex cases.</p></section><section><div class="label">Still empty</div><p>ThunderMount scanning, Direct Play, seeking, sidecars, stop/reopen, replay, source refresh and duplicate-library behaviour.</p></section><section><div class="label">Smallest next proof</div><p>Use a separate bounded Plex test library only after the filesystem, backend and cache gates pass.</p></section></div>
+      </details>
+    </div>
+  </section>
+
+  <section aria-labelledby="lessons-title">
+    <h2 id="lessons-title">What the difficult icon work taught us</h2>
+    <div class="lesson-grid">
+      <article class="lesson"><div class="kicker">01 · Full contract</div><h3>A mount is more than transport</h3><p>Identity, permissions, artwork, metadata and lifecycle are first-class volume requirements, not polish after reads work.</p></article>
+      <article class="lesson"><div class="kicker">02 · Correct judge</div><h3>Acceptance belongs at the observed surface</h3><p>Provider checks establish safety; the Mac Studio establishes presentation; Plex and the human establish the experience.</p></article>
+      <article class="lesson"><div class="kicker">03 · Fixture fidelity</div><h3>A fixture proves only the boundary it reproduces</h3><p>Static data can prove handlers; a direct-NFS hierarchy can prove the backend; only the intended Studio and Plex workflow prove the North Star.</p></article>
+      <article class="lesson"><div class="kicker">04 · Shared engine</div><h3>One engine, explicit profiles</h3><p>Source, cache root, volume identity and policy vary through configuration—not copy-pasted engines with divergent recovery.</p></article>
+      <article class="lesson"><div class="kicker">05 · Honest source</div><h3>Remove experiment mechanics; do not hide them</h3><p>Diagnostic controls and fixtures stay outside the product contract. Obsolete paths must not survive as false provenance.</p></article>
+      <article class="lesson"><div class="kicker">06 · Boundary discipline</div><h3>Do not hide provider gaps in the Client</h3><p>The challenger is independent and removable. It must not mutate the sealed incumbent route or disguise a lower-layer failure.</p></article>
+      <article class="lesson"><div class="kicker">07 · Durability</div><h3>Lifecycle proof is capability proof</h3><p>Build, load, first mount, remount, restart, cache recovery and source reconnection are different evidence boundaries.</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="contracts-title">
+    <h2 id="contracts-title">Cross-cutting contracts</h2>
+    <div class="card">
+      <ul class="contract-list">
+        <li><strong>Authoritative versus derived:</strong> ThunderBay remains authoritative; cached content is disposable and cannot become the only copy.</li>
+        <li><strong>One path, several tiers:</strong> Plex sees a stable namespace while RAM, ThunderBlaze and NFS remain implementation tiers.</li>
+        <li><strong>RAM is not persistent cache proof:</strong> the SSD gate must correlate app bytes, SSD I/O, network traffic and Mini disk activity.</li>
+        <li><strong>Presentation starts at Gate 1:</strong> name, identifier, artwork and access behaviour are part of the first native volume contract.</li>
+        <li><strong>Permissions need a target:</strong> define who mounts, reads and inspects, what Finder shows, and what Plex receives.</li>
+        <li><strong>The incumbent remains independent:</strong> fallback means unmounting the challenger and using the already-proven native-NFS route.</li>
+        <li><strong>Consumer safety remains final:</strong> Plex must prove the exact FSKit capability instead of trusting a pathname that may be an ordinary directory.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="rejected-title">
+    <h2 id="rejected-title">Rejected patchwork remains rejected</h2>
+    <div class="card route-list">
+      <div class="route"><strong>rclone VFS through FUSE</strong><span>Retains useful cache and eviction concepts.</span><span>Fails the Apple-native FSKit boundary and adds a third-party filesystem dependency.</span></div>
+      <div class="route"><strong>rclone local NFS presentation</strong><span>Separates cache policy from source.</span><span>Adds another service, mount and lifecycle.</span></div>
+      <div class="route"><strong>Hidden native source mount</strong><span>Could reuse the established NFS client.</span><span>Directly violates the direct-backend and no-hidden-mount requirement.</span></div>
+      <div class="route"><strong>Mini-side cache</strong><span>Could reduce source rereads.</span><span>Places the persistent tier on the wrong machine.</span></div>
+      <div class="route"><strong>Linux VM with fscache</strong><span>Uses established Linux machinery.</span><span>Adds another operating system and abandons the Mac-native shape.</span></div>
+      <div class="route"><strong>Mutable symlink hot set</strong><span>Could point selected files at SSD copies.</span><span>Creates a brittle external state machine for hydration, opens, sidecars and eviction.</span></div>
+      <div class="route"><strong>Generic union filesystem</strong><span>Can merge namespaces.</span><span>Does not provide hydration, validity, eviction, coherence or recovery.</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="path-title">
+    <h2 id="path-title">The refined Pathfinder</h2>
+    <div class="gate-grid">
+      <article class="card gate" data-gate="0"><h3>Platform and authority</h3><p>Prove the actual Studio OS, FSKit API, toolchain, module type, entitlements, signing, install, logging and removal route.</p><p class="completion"><strong>Complete when:</strong> a minimal package can be installed and removed without touching the incumbent or Plex.</p></article>
+      <article class="card gate" data-gate="1"><h3>Native volume contract</h3><p>Mount a minimal read-only volume and inspect identity, artwork, permissions, canonical-target safety and remount.</p><p class="completion"><strong>Complete when:</strong> Client-visible and human evidence proves the actual mounted presentation.</p></article>
+      <article class="card gate" data-gate="2"><h3>Filesystem semantics</h3><p>Prove local fixture enumeration, attributes, stable IDs, reads, seeks, sidecars, concurrency and interruption cleanup.</p><p class="completion"><strong>Complete when:</strong> deterministic tests and a bounded mounted ceremony agree.</p></article>
+      <article class="card gate" data-gate="3"><h3>Direct ThunderMount backend</h3><p>Connect internally to a bounded Server hierarchy while the incumbent remains mounted, with no hidden source mount.</p><p class="completion"><strong>Complete when:</strong> correlated observations prove Connection B is direct, isolated and read-only.</p></article>
+      <article class="card gate" data-gate="4"><h3>ThunderBlaze persistent range cache</h3><p>Populate valid ranges during the original read, distinguish RAM from SSD reuse, and exercise interruption and corruption.</p><p class="completion"><strong>Complete when:</strong> application, SSD, network and source-disk evidence identify the serving tier.</p></article>
+      <article class="card gate" data-gate="5"><h3>Coherence and lifecycle faults</h3><p>Exercise source changes, backend loss, module restart, cache-full, corruption, interrupted hydration and Studio restart.</p><p class="completion"><strong>Complete when:</strong> the challenger recovers or fails clearly while source and incumbent remain safe.</p></article>
+      <article class="card gate" data-gate="6"><h3>Isolated Plex acceptance</h3><p>Use one separate bounded library and prove scan, Direct Play, seek, sidecars, stop, reopen, replay and source refresh.</p><p class="completion"><strong>Complete when:</strong> real Plex outcomes and tier evidence beat the incumbent without adding ceremony.</p></article>
+    </div>
+    <p class="lead" style="margin-top:16px">Passing a gate does not authorise the next one. Each gate uses the smallest fixture that answers its question and records what remains unproved.</p>
+  </section>
+
+  <section aria-labelledby="benefit-title">
+    <h2 id="benefit-title">What would make the Pathfinder worthwhile?</h2>
+    <div class="card">
+      <ul class="benefit-list">
+        <li>The first miss is served correctly from the unchanged origin.</li>
+        <li>The same bytes are safely retained on ThunderBlaze during that read.</li>
+        <li>A later read, after RAM is excluded, is predominantly served by ThunderBlaze.</li>
+        <li>Mini disk and direct-route activity fall materially on that later read.</li>
+        <li>Plex starts, seeks, stops and reopens through one stable path.</li>
+        <li>Source changes become visible within an accepted policy.</li>
+        <li>Cache loss, corruption or pressure never damages authoritative media.</li>
+        <li>The incumbent remains immediately understandable and usable.</li>
+        <li>Daily operation avoids the metadata and password ceremony exposed during NFS hardening.</li>
+      </ul>
+      <p><strong>Novelty is not the benefit.</strong> The gain must be visible in the real Plex workflow and sustainable in ordinary operation.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="unknowns-title">
+    <h2 id="unknowns-title">Current unknowns register</h2>
+    <div class="card table-wrap">
+      <table class="unknowns">
+        <thead><tr><th>Unknown</th><th>Owner of proof</th><th>Why it remains open</th></tr></thead>
+        <tbody>
+          <tr><td>FSKit runtime, module, entitlements and signing</td><td>Client Pathfinder</td><td>No local FSKit module has been built or loaded.</td></tr>
+          <tr><td>Direct NFS transport inside the extension</td><td>Pathfinder architecture</td><td>FSKit presents a filesystem; it does not prove a ready-made NFS client for this composition.</td></tr>
+          <tr><td>Concurrent Connection A and B</td><td>Cross-host proof</td><td>Only the incumbent Client route is currently established.</td></tr>
+          <tr><td>Native artwork and Finder presentation</td><td>Gate 1 human acceptance</td><td>Current work proves the requirement, not FSKit's representation.</td></tr>
+          <tr><td>Stable identity across source changes</td><td>Gates 2–3</td><td>No FSKit hierarchy or backend exists.</td></tr>
+          <tr><td>Range validity and hydration journal</td><td>Gate 4 implementation</td><td>No project cache format or state machine exists.</td></tr>
+          <tr><td>ThunderBlaze capacity, filesystem, free-space and wear policy</td><td>Storage readiness and Gate 4</td><td>RAID 4 intent does not establish cache suitability.</td></tr>
+          <tr><td>Source discovery and stale-data policy</td><td>Gate 5</td><td>Current NFS freshness does not define FSKit invalidation.</td></tr>
+          <tr><td>Offline and backend-loss behaviour</td><td>Gate 5 operator decision</td><td>It is undecided whether cached files remain available or the challenger fails closed.</td></tr>
+          <tr><td>Plex scan, seek, sidecar and replay suitability</td><td>Gate 6</td><td>No isolated Plex challenger library has run.</td></tr>
+          <tr><td>Install, update, restart and removal burden</td><td>Gates 0 and 5</td><td>The product lifecycle has not been designed or exercised.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card authority" aria-labelledby="authority-title">
+    <h2 id="authority-title">Authority boundary</h2>
+    <p>This reconciliation authorises no implementation. It does not authorise changes to Doc 28, FSKit source or installation, an NFS client, ThunderBlaze allocation or formatting, Plex changes, incumbent mount changes, Server changes, authoritative-media changes, patchwork installation, or automatic movement from one gate to the next.</p>
+    <p><strong>Next appropriate action:</strong> a separately authorised Capability Readiness or Mode A package for Gate 0.</p>
+  </section>
+
+  <footer>
+    <span>Doc 29 visual companion · Content-faithful view · No external scripts, tracking or network calls</span>
+    <span>UI Build __UI_BUILD_VERSION__</span>
+    <a class="source-link" href="/docs/">Documentation index</a>
+    <a class="source-link" href="../../docs/29-fskit-north-star-readiness-gap-reconciliation.md">Open canonical Markdown</a>
+  </footer>
+</main>
+<a class="back-to-top" href="#top" aria-label="Back to top" title="Back to top">↑</a>
+<script>
+  'use strict';
+  const items = [...document.querySelectorAll('.readiness')];
+  const filterButtons = [...document.querySelectorAll('[data-filter]')];
+  function setFilter(filter) {
+    items.forEach(item => {
+      const show = filter === 'all' || item.dataset.group === filter || (filter === 'open' && item.dataset.group === 'open');
+      item.hidden = !show;
+    });
+    filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+  }
+  filterButtons.forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
+  document.getElementById('expand-all').addEventListener('click', () => items.filter(item => !item.hidden).forEach(item => item.open = true));
+  document.getElementById('collapse-all').addEventListener('click', () => items.forEach(item => item.open = false));
+</script>
+</body>
+</html>
