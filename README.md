@@ -31,6 +31,7 @@ Each download contains one complete user-managed skill.
 - [Download document-signposting](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/document-signposting.zip)
 - [Download heartbeat](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/heartbeat.zip)
 - [Download human-lane](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/human-lane.zip)
+- [Download interactive-technical-explainer](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/interactive-technical-explainer.zip)
 - [Download lens](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/lens.zip)
 - [Download map-project-capabilities](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/map-project-capabilities.zip)
 - [Download mounted-storage-consumer-safety](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/mounted-storage-consumer-safety.zip)
