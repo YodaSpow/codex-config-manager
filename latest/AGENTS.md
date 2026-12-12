@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.44 · **Updated:** 7 December 2026
+**Version:** 1.45 · **Updated:** 12 December 2026
 
 ## Purpose
 
@@ -47,6 +47,13 @@ Governs the task’s posture, conventions, and handoff behaviour. A named mode m
 3. Mode B — documentation and writing.
 4. Mode C — implementation.
 5. Mode P — a prompt for another AI.
+
+**Artifact posture — classify by primary purpose:**
+
+- Format, storage location, interactivity, authoring tool, and non-production status do not determine the mode.
+- **Mode B — documentation:** An artifact whose primary purpose is to record, explain, or hand off project knowledge remains Mode B in any document format, including Markdown, HTML, word-processing, PDF, and comparable artifacts.
+- **Mode C — prototypes:** An artifact whose primary purpose is to design, simulate, compare, review, or accept a prospective product or interface surface is Mode C, including static or interactive HTML, CSS, and JavaScript prototypes and acceptance surfaces created through visualisation tooling.
+- **Bounded Mode C:** Authority may be limited to the named prototype surface while production code and runtime remain untouched.
 
 
 ### Skill: Phase Visibility
