@@ -38,6 +38,7 @@ Each download contains one complete user-managed skill.
 - [Download operational-modes](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/operational-modes.zip)
 - [Download phase-visibility](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/phase-visibility.zip)
 - [Download project-name-discovery](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/project-name-discovery.zip)
+- [Download reality-first](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/reality-first.zip)
 - [Download scratchboard](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/scratchboard.zip)
 - [Download semantic-compression](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/semantic-compression.zip)
 - [Download walk-through](https://raw.githubusercontent.com/YodaSpow/codex-config-manager/main/upload-ready/skills/walk-through.zip)

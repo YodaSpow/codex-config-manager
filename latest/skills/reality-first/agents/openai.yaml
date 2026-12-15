@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reality First"
+  short_description: "Discover new routes through bounded real-world probes"
+  default_prompt: "Use Reality First to turn this plausible but precedent-resistant hypothesis into the smallest safe, reversible natural-workflow experiment."
