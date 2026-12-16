@@ -27,6 +27,27 @@ Direct and layered provider routes are not implicit parallel routes to the
 same physical data. Observe and match the declared immediate provider; fail
 closed on the wrong provider or an undeclared parallel route.
 
+## Resolve provider evidence before adapter status
+
+After classifying the edge, identify the immediate capability provider and
+read its current authoritative identity contract. Import its proven provider
+kind, ordered stable identity fields, authoritative observation route, and
+bounded responsiveness evidence into the consumer declaration and adapter
+design.
+
+Provider facts come from that authoritative contract; the consumer owns its
+local declaration, implementation, gates, and evidence. A missing consumer
+declaration does not make the provider identity unknown. If a consumer draft
+conflicts with the provider contract, correct the draft rather than overriding
+the provider facts. Never ask the operator to rediscover or restate provider
+facts already established by authoritative evidence.
+
+Classify the adapter as `ADAPTER_UNPROVEN` only when the provider contract is
+absent, incomplete, conflicting within itself, stale, or genuinely
+insufficient to establish the required adapter evidence. Importing the
+contract neither grants provider-administration authority nor creates a
+runtime dependency on provider tooling.
+
 The common model has two layers:
 
 ```text
@@ -65,9 +86,10 @@ are documented.
 
 ## Select and prove a provider adapter
 
-Select identity fields from the declared provider's authoritative contract,
-not from convenient path naming or another provider's semantics. The selected
-provider's current project-owned contract must establish:
+Select identity fields from the immediate provider's authoritative contract,
+not from convenient path naming, a consumer draft, or another provider's
+semantics. The selected provider's current authoritative contract must
+establish:
 
 - its ordered stable identity fields;
 - the authoritative operating-system or provider surface that observes the
@@ -77,10 +99,11 @@ provider's current project-owned contract must establish:
 Document why the proven fields distinguish the expected capability, how the
 adapter observes them, and how the probe is bounded. Test its parser or API
 mapping against fixtures captured from the selected authoritative surface;
-do not assume one platform or provider's representation is universal. Until
-all three elements are proven, classify the adapter as `ADAPTER_UNPROVEN`. If
-the available surface proves only that a directory is readable, the identity
-adapter is not ready.
+do not assume one platform or provider's representation is universal. If the
+provider contract is absent, incomplete, conflicting, stale, or genuinely
+insufficient, classify the adapter as `ADAPTER_UNPROVEN`. If the available
+surface proves only that a directory is readable, the identity adapter is not
+ready.
 
 FSKit is one possible future provider candidate; this does not select an
 architecture, prescribe an implementation, or establish its identity

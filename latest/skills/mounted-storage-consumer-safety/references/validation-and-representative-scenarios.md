@@ -9,6 +9,16 @@ identity/readiness assertions only for operations that consume a mounted target
 at that edge. Provider-only administration and direct provider-protocol
 use require their own contracts rather than fake mounted-target results.
 
+For each applicable consumer edge, prove formation ordering before runtime
+readiness: identify the immediate provider, read its authoritative identity
+contract, import its established provider kind, ordered stable identity
+fields, authoritative observation route, and bounded responsiveness evidence,
+then complete or correct the consumer declaration. A missing consumer
+declaration is not unknown provider identity. A conflicting consumer draft is
+corrected rather than allowed to override authoritative provider facts.
+`ADAPTER_UNPROVEN` is valid only when the provider contract is absent,
+incomplete, conflicting within itself, stale, or genuinely insufficient.
+
 Every boundary assertion should apply the same two-layer formula:
 
 ```text
@@ -58,14 +68,30 @@ The JSON fixture first encodes these applicability outcomes:
 - `conflicting_parallel_routes`: direct and layered providers cannot both be
   implicit active routes for one consumer edge.
 
+It then encodes provider-contract formation outcomes:
+
+- `established_provider_contract_reused`: sufficient authoritative provider
+  evidence is imported before the consumer declaration and adapter status are
+  resolved; no operator identity question is generated.
+- `missing_consumer_declaration_uses_provider_contract`: an absent local
+  declaration is repaired from sufficient provider evidence and does not
+  become `ADAPTER_UNPROVEN`.
+- `consumer_draft_conflicts_with_provider_contract`: authoritative provider
+  facts displace the draft for correction.
+- `provider_contract_insufficient`: only an absent, incomplete, conflicting,
+  stale, or genuinely insufficient provider contract produces
+  `ADAPTER_UNPROVEN`.
+
 For applicable mounted-consumer edges, the fixture then encodes these
 readiness outcomes:
 
 - `healthy_exact_identity`: admission and mutation may proceed.
-- `pathname_without_declared_capability_evidence`: the target pathname exists,
-  but authoritative evidence of the declared mounted capability is absent;
-  identity does not match, the probe is not reached, and dependent work stays
-  held with `CAPABILITY_ABSENT`.
+- `protected_empty_mountpoint_capability_absent`: the provider contract is
+  sufficient and the adapter is proven, while the provider deliberately
+  preserves an empty protected target pathname when the live capability is
+  absent. Authoritative observation finds no matching capability, the probe is
+  not reached, dependent work stays held with `CAPABILITY_ABSENT`, and no
+  operator identity question is generated.
 - `wrong_provider` and `wrong_identity`: fail closed.
 - `unresponsive`: bounded timeout; the established architecture returns or
   persists a not-ready state instead of hanging.
@@ -105,6 +131,10 @@ not introduce:
 - implicit parallel active routes to the same physical data;
 - identity semantics copied from another provider instead of proved from the
   selected provider's current project-owned contract;
+- operator rediscovery of provider facts already established by authoritative
+  evidence;
+- premature `ADAPTER_UNPROVEN` caused only by a missing consumer declaration;
+- a consumer draft overriding the authoritative provider contract;
 - undeclared alternate-protocol, alternate-route, or local-directory fallback;
 - duplicate physical-root declarations;
 - success comments or upstream resolution while held;

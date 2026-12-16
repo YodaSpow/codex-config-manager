@@ -1,15 +1,16 @@
 ---
 name: mounted-storage-consumer-safety
-description: Make operations that consume mounted storage prove the configured mounted capability before admitting dependent work and revalidate it before mutation or destructive cleanup. Apply per capability edge only when the operation reads from or mutates through a mounted target supplied across that boundary. Do not use for provider-only capability administration, direct provider-protocol clients, mount operations, provider repair, or storage-specific orchestration.
+description: Make operations that consume mounted storage identify the immediate provider, import its established identity contract, prove the configured mounted capability before admitting dependent work, and revalidate it before mutation or destructive cleanup. Apply per capability edge only when the operation reads from or mutates through a mounted target supplied across that boundary. Do not use for provider-only capability administration, direct provider-protocol clients, mount operations, provider repair, or storage-specific orchestration.
 ---
 
 # Mounted Storage Consumer Safety
 
-**Version:** 1.6 · **Updated:** 2 December 2026
+**Version:** 1.7 · **Updated:** 16 December 2026
 
 Protect a storage consumer from treating a pathname as proof that its expected
-mounted capability is present. Establish one project-owned identity contract,
-prove it before dependent work is admitted, and prove it again immediately
+mounted capability is present. Identify the immediate provider, import its
+established identity contract into the consumer declaration, prove the
+capability before dependent work is admitted, and prove it again immediately
 before mutation. Keep provider recovery and consumer safety separate.
 
 ## 🧭 Classify the capability edge first
@@ -42,6 +43,26 @@ For one consumer edge, declare exactly one active target, provider, and
 identity contract. Direct and layered provider routes must not become implicit
 parallel routes to the same physical data. A wrong provider or undeclared
 parallel route fails closed.
+
+## 📜 Resolve the provider contract first
+
+Immediately after classifying a consumer edge, identify the provider that
+supplies the mounted capability at that edge. Locate and read its current
+authoritative identity contract before treating any consumer configuration gap
+as an unknown capability.
+
+Import the provider contract's proven provider kind, ordered stable identity
+fields, authoritative observation route, and bounded responsiveness evidence
+into the consumer's declaration and adapter design. Do not ask the operator to
+rediscover or restate provider facts already established by authoritative
+evidence. A missing consumer declaration is not an unknown provider identity.
+
+If a consumer draft conflicts with the authoritative provider contract,
+surface the consumer draft for correction; it does not override the provider
+facts. Use `ADAPTER_UNPROVEN` only when the provider contract is absent,
+incomplete, conflicting within itself, stale, or genuinely insufficient to
+establish the required adapter evidence. Importing the contract grants no
+authority to modify or administer the provider.
 
 ## 🔎 Concrete example — exact NFS identity
 
@@ -120,10 +141,17 @@ storage operations, cleanup, or retry release.
 
 The consumer repository owns:
 
-- its declared expected identity and provider-adapter selection;
+- its consumer declaration, provider-adapter implementation and selection;
 - admission, mutation, deletion, and cleanup integration points;
 - hold semantics, operator status, established release/recovery policy, and
   evidence.
+
+The immediate provider's authoritative contract owns the provider facts and
+semantics the consumer imports: provider kind, ordered stable identity fields,
+authoritative observation route, and bounded responsiveness evidence. The
+consumer does not rediscover those facts or let an incomplete local draft
+override them. Importing them is formation evidence, not a runtime dependency
+on provider tooling.
 
 Protection, permissions, residue handling, recovery, and other provider-side
 responsibilities remain with whichever project or authority already owns them
@@ -140,13 +168,18 @@ workers, jobs, request handlers, scheduled work, subprocess outputs, temporary
 files, backup-before-overwrite, moves, replacements, partial-file cleanup, and
 operator cleanup tools.
 
-Locate the project's single declared storage identity. Do not scatter target,
-provider, or stable identity values across call sites. The contract should identify:
+After resolving the immediate provider and reading its authoritative contract,
+locate or create the project's single consumer declaration. Do not scatter
+target, provider, or stable identity values across call sites. A missing
+consumer declaration is a local formation gap, not evidence that the provider
+identity is unknown. The contract should identify:
 
 - the exact target used by this consumer;
-- the provider kind and the stable provider identity fields the project
-  expects;
-- a bounded read-only responsiveness probe and timeout;
+- the provider kind and ordered stable identity fields imported from the
+  provider contract;
+- the provider contract's authoritative observation route and bounded,
+  read-only responsiveness evidence, adapted to the consumer's platform and
+  timeout;
 - the selected adapter and its evidence authority; and
 - which already-established bounded project mechanism holds and later
   reconsiders dependent work: operator-controlled release or the project's
@@ -162,8 +195,12 @@ when mapping or implementing a repository.
 
 ## 🔌 Select a trustworthy identity adapter
 
-Classify the configured provider, then use or define an adapter that observes
-the operating system or provider through an authoritative, read-only route.
+Use the already-resolved provider contract to select or define an adapter that
+observes the operating system or provider through its authoritative, read-only
+route. Do not infer `ADAPTER_UNPROVEN` merely because the consumer declaration
+is absent or incomplete; import proven provider facts first and repair the
+consumer declaration.
+
 The adapter must distinguish:
 
 - no mounted capability at the exact target;
@@ -180,11 +217,11 @@ fails.
 
 Read [Provider identity adapters](references/provider-identity-adapters.md)
 for the adapter contract and the evidence gate for selected providers. Do not
-assume one provider's identity semantics apply to
-another. A new provider must establish its stable identity, authoritative
-observation route, and bounded responsiveness evidence from its current
-project-owned contract. Until then, classify its adapter as
-`ADAPTER_UNPROVEN`.
+assume one provider's identity semantics apply to another. Classify an adapter
+as `ADAPTER_UNPROVEN` only when the selected provider's current authoritative
+contract is absent, incomplete, conflicting, stale, or genuinely insufficient
+to establish its stable identity, authoritative observation route, and bounded
+responsiveness evidence.
 
 ---
 
@@ -259,11 +296,21 @@ Make observations and responsiveness probes injectable. Deterministic tests
 must cover at least:
 
 - provider-only and direct-protocol operations remaining outside this skill;
+- immediate-provider identification and authoritative-contract import before
+  consumer declaration or adapter classification;
+- established provider facts being reused without an operator rediscovery
+  question;
+- a missing consumer declaration being repaired from sufficient provider
+  evidence rather than classified as `ADAPTER_UNPROVEN`;
+- a conflicting consumer draft being displaced for correction by the
+  authoritative provider contract;
 - layered upstream consumer and downstream provider roles staying separate;
 - downstream consumers proving only their promised immediate capability;
 - wrong-provider and undeclared parallel routes failing closed;
 - exact identity and bounded responsiveness pass;
-- absent mount while an ordinary directory exists;
+- absent capability while a provider deliberately preserves an empty,
+  protected target pathname: adapter proven, probe not reached,
+  `CAPABILITY_ABSENT`, dependent work held, and no operator identity question;
 - missing target, wrong provider/type, wrong identity, observation failure,
   read failure, and timeout;
 - identity change between admission and mutation;
@@ -294,6 +341,8 @@ mount-management code.
 
 Record separately:
 
+- the immediate provider and authoritative contract imported into the
+  consumer declaration;
 - the declared identity and adapter authority;
 - offline deterministic proof and its limits;
 - authorised live runtime or operator-workflow proof, if performed; and

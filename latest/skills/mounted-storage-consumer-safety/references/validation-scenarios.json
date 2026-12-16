@@ -1,5 +1,5 @@
 {
-  "schema_version": 7,
+  "schema_version": 8,
   "purpose": "Provider-neutral decision oracle for mounted-storage consumer safety tests",
   "provider_neutrality_contract": {
     "identity_semantics_transfer_allowed": false,
@@ -10,6 +10,33 @@
     ],
     "unproven_adapter_state": "ADAPTER_UNPROVEN",
     "layered_provider_fixture": "layered_provider_example"
+  },
+  "provider_contract_discovery_contract": {
+    "required_order": [
+      "classify_consumer_edge",
+      "identify_immediate_provider",
+      "read_authoritative_provider_contract",
+      "import_proven_provider_facts",
+      "complete_or_correct_consumer_declaration",
+      "classify_adapter",
+      "apply_pathname_warning_and_runtime_gates"
+    ],
+    "imported_provider_facts": [
+      "provider_kind",
+      "ordered_stable_identity_fields",
+      "authoritative_observation_route",
+      "bounded_responsiveness_evidence"
+    ],
+    "missing_consumer_declaration_means_unknown_provider_identity": false,
+    "authoritative_provider_contract_displaced_by_consumer_draft": false,
+    "operator_rediscovery_of_proven_provider_facts_allowed": false,
+    "adapter_unproven_only_when_provider_contract": [
+      "absent",
+      "incomplete",
+      "internally_conflicting",
+      "stale",
+      "genuinely_insufficient"
+    ]
   },
   "applicability_contract": {
     "classification_unit": "specific_storage_edge_and_operation",
@@ -114,6 +141,45 @@
       "failure_class": "UNDECLARED_PARALLEL_ROUTE"
     }
   ],
+  "provider_contract_scenarios": [
+    {
+      "id": "established_provider_contract_reused",
+      "provider_contract_status": "sufficient",
+      "consumer_declaration_status": "missing",
+      "provider_facts_imported": true,
+      "consumer_declaration_action": "create_from_provider_contract",
+      "adapter_state": "PROVEN",
+      "operator_identity_question_generated": false
+    },
+    {
+      "id": "missing_consumer_declaration_uses_provider_contract",
+      "provider_contract_status": "sufficient",
+      "consumer_declaration_status": "incomplete",
+      "provider_facts_imported": true,
+      "consumer_declaration_action": "complete_from_provider_contract",
+      "adapter_state": "PROVEN",
+      "operator_identity_question_generated": false
+    },
+    {
+      "id": "consumer_draft_conflicts_with_provider_contract",
+      "provider_contract_status": "sufficient",
+      "consumer_declaration_status": "conflicting",
+      "provider_facts_imported": true,
+      "consumer_declaration_action": "surface_draft_for_correction",
+      "authoritative_facts_preserved": true,
+      "adapter_state": "PROVEN",
+      "operator_identity_question_generated": false
+    },
+    {
+      "id": "provider_contract_insufficient",
+      "provider_contract_status": "genuinely_insufficient",
+      "consumer_declaration_status": "unresolved",
+      "provider_facts_imported": false,
+      "consumer_declaration_action": "hold_dependency_scoped_work",
+      "adapter_state": "ADAPTER_UNPROVEN",
+      "operator_identity_question_generated": true
+    }
+  ],
   "mounted_identity_fields": [
     "exact_target",
     "provider_kind",
@@ -160,10 +226,14 @@
       "failure_class": null
     },
     {
-      "id": "pathname_without_declared_capability_evidence",
+      "id": "protected_empty_mountpoint_capability_absent",
       "observation": {
         "target_pathname_exists": true,
-        "authoritative_declared_capability_evidence_present": false
+        "provider_deliberately_preserves_empty_protected_target": true,
+        "provider_contract_status": "sufficient",
+        "adapter_state": "PROVEN",
+        "authoritative_declared_capability_evidence_present": false,
+        "operator_identity_question_generated": false
       },
       "boundaries": {
         "admission": {"identity_matches": false, "responsiveness_probe_passes": null, "ready": false},
@@ -224,7 +294,7 @@
     },
     {
       "id": "unproven_new_provider_adapter",
-      "observation": "selected_provider_contract_not_proven",
+      "observation": "selected_provider_contract_absent_incomplete_conflicting_stale_or_insufficient",
       "boundaries": {
         "admission": {"identity_matches": null, "responsiveness_probe_passes": null, "ready": false},
         "jit_mutation": null,

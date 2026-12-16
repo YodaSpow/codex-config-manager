@@ -38,7 +38,38 @@ surface. Fingerprint only that stable identity. Prove responsiveness freshly
 and boundedly at the relevant admission and just-in-time mutation boundaries;
 do not fold transient probe state into the identity fingerprint.
 
-## 1. Build the coverage map
+## 1. Resolve the immediate provider contract
+
+Identify the immediate provider that supplies the mounted capability at this
+consumer edge. Locate and read its current authoritative identity contract
+before asking the operator for identity details or classifying the adapter.
+Import these established facts:
+
+- provider kind;
+- ordered stable identity fields;
+- authoritative observation route; and
+- bounded, read-only responsiveness evidence.
+
+The provider contract is authoritative for provider facts; the consuming
+project owns how it declares and enforces them locally. A missing consumer
+declaration is a consumer formation gap, not an unknown provider identity. If
+a consumer draft conflicts with the provider contract, surface the draft for
+correction and preserve the provider facts. Never ask the operator to
+rediscover or restate facts already established by authoritative evidence.
+
+Use `ADAPTER_UNPROVEN` only when the provider contract is absent, incomplete,
+conflicting within itself, stale, or genuinely insufficient to establish the
+required identity, observation, and responsiveness evidence. Importing the
+contract grants no authority to administer the provider and creates no runtime
+dependency on provider tooling.
+
+Only after this import, apply the ordinary-backing-directory warning. A
+provider may deliberately preserve an empty, protected target pathname when
+the mounted capability is absent. Pathname existence remains insufficient;
+the consumer's live authoritative observation must still prove the declared
+capability before the bounded probe is reached.
+
+## 2. Build the coverage map
 
 Trace from every intake route to every possible filesystem side effect.
 
@@ -57,7 +88,7 @@ output paths, storage-root references, queue creation, worker launch, and
 success finalisation. Do not assume a central worker is the only mutation
 surface.
 
-## 2. Capture one project-owned contract
+## 3. Capture one project-owned contract
 
 Record the smallest contract the project needs in its established
 configuration and canonical documentation:
@@ -82,7 +113,8 @@ This shape is illustrative. Preserve the repository's real schema. Declare
 each identity value once, keep secret values in the project's approved secret
 surface, and align any committed example configuration without real secrets.
 
-The contract should answer:
+Build this declaration from the provider facts resolved in step 1. The
+contract should answer:
 
 - Which specific consumer edge and operation does this contract govern?
 - What exact target does this consumer use?
@@ -100,13 +132,14 @@ Configuration validation proves declaration shape. It must not require the
 live capability merely to construct or start project behaviour that is
 independent of that consumer edge.
 
-Do not transfer identity semantics from one provider to another. For a newly
-selected provider, require its current project-owned contract to establish
-stable identity, an authoritative observation route, and bounded
-responsiveness evidence. Until all three are proven, classify the adapter as
-`ADAPTER_UNPROVEN` and hold only the work that depends on that consumer edge.
+Do not transfer identity semantics from one provider to another. Do not treat
+an absent or incomplete consumer declaration as proof that the provider
+adapter is unproven. Resolve the provider contract first; classify the adapter
+as `ADAPTER_UNPROVEN` only when that contract is absent, incomplete,
+conflicting, stale, or genuinely insufficient, and hold only the work that
+depends on that consumer edge.
 
-## 3. Define structured readiness
+## 4. Define structured readiness
 
 Use a project-native type or mapping with fields equivalent to:
 
@@ -137,7 +170,7 @@ evidence for comparison, not a secret or a substitute for fresh observation.
 Do not include probe success, latency, timestamps, or other transient
 responsiveness state in it.
 
-## 4. Place gates at real boundaries
+## 5. Place gates at real boundaries
 
 Admission ordering:
 
@@ -172,7 +205,7 @@ Do not cache readiness across a mutation boundary merely because a UI snapshot
 is still fresh. A cache may reduce operator-status probes, but mutation must
 make the freshness decision required by the risk.
 
-## 5. Preserve truthful outcomes
+## 6. Preserve truthful outcomes
 
 While held, distinguish "accepted for later consideration" from "completed."
 Do not create a failed worker merely to rediscover an already-known outage.
@@ -200,7 +233,7 @@ retry engine, concurrency rule, release burst, or bypass of ordinary project
 policy. A recovered mount makes held work eligible for project-owned
 reconsideration; it does not make the entire backlog safe to burst-run.
 
-## 6. Review the separation of responsibility
+## 7. Review the separation of responsibility
 
 Protection, permissions, residue handling, recovery, and related provider-side
 responsibilities remain with the project or authority that already owns them
@@ -210,6 +243,11 @@ does not let external protection replace consumer admission or mutation gates.
 
 Reject an adoption if the consumer change would:
 
+- ask the operator to rediscover provider facts already established by the
+  immediate provider's authoritative contract;
+- classify a missing consumer declaration as unknown provider identity or
+  premature `ADAPTER_UNPROVEN`;
+- let a conflicting consumer draft override authoritative provider facts;
 - apply mounted-target checks to a provider-only capability operation or a
   direct provider-protocol client;
 - reach through a downstream provider boundary to administer upstream storage;
