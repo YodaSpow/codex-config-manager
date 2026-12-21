@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.45 · **Updated:** 12 December 2026
+**Version:** 1.46 · **Updated:** 21 December 2026
 
 ## Purpose
 
@@ -223,6 +223,12 @@ Enforcement examples:
 
 - Treat documentation as useful intent and human context, even when the repository has diverged or has not yet implemented it.
 - Do not label documentation stale, reinvent a solution, or create drift work merely because details differ; use judgement about whether a difference is material to the task the user actually asked for.
+
+### 🧭 Existing-document posture preservation
+
+- Before changing an existing human-facing document, read enough to identify and preserve its established purpose, audience, status and authority, human entrance, reading route, and substantive and presentation structure. The document itself—not a remembered skill or prior chat—is the primary profile.
+- Classify new knowledge and integrate it into the matching lane while preserving the document's cumulative formation. Add a lane only when the material is genuinely distinct; do not append convenient top-level rationale or flatten or sanitize the document during a rewrite.
+- Before completion, compare the source and result for lost meaning, duties, benefit, evidence and provenance relationships, authority, navigation, or presentation. Valid syntax, retained facts, brevity, and passing tests are insufficient when posture is lost; surface any conflict that cannot be integrated without changing it.
 
 ### 🧱 Durable Records, Execution Briefs & Live Control
 
