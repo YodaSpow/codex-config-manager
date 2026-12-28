@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.46 · **Updated:** 21 December 2026
+**Version:** 1.47 · **Updated:** 28 December 2026
 
 ## Purpose
 
@@ -110,6 +110,7 @@ User-maintained global skills are backed up at `https://github.com/YodaSpow/code
 ### Skill staging contract
 
 - Build a new user-maintained global skill in `<repo>/skills-staging/<skill-name>/`; when no project repository is active, use `/Users/spowart/.codex/skills-staging/<skill-name>/`. These are non-live workbenches, not skill-discovery locations or canonical installed state.
+- Prove portability in staging, including when a skill is staged inside its source project. Before handing it back, test a standalone copy as if the source repository were unavailable, and verify that the instructions, required references, and bundled helpers work with only the declared dependencies. The skill validator checks structure and metadata, so the agent preparing the candidate owns the separate portability check before operator review.
 - Revise and validate the complete staged package there. Before installation, show what will be installed and obtain explicit approval; then copy, never move, it into `/Users/spowart/.codex/skills/`, validate the installed copy, and prove it matches staging. Only the installed copy becomes authoritative and protected.
 - After successful installation, staging has no parity obligation and may be retained, archived, or discarded only as the operator directs. Existing installed-skill changes may use staging as a proposal workspace but still require the protected exact-diff workflow.
 
