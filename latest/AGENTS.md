@@ -1,6 +1,6 @@
 # Global Codex Guardrails
 
-**Version:** 1.47 · **Updated:** 28 December 2026
+**Version:** 1.48 · **Updated:** 28 December 2026
 
 ## Purpose
 
@@ -152,6 +152,7 @@ User-maintained global skills are backed up at `https://github.com/YodaSpow/code
 ### 🧭 Scope, authority, and intended outcome
 
 - Work from the user's request and available context. Do not silently reduce the intended outcome to an easier subset.
+- Treat user instructions as serving their stated objective. When a literal reading would undermine that objective, scope, safety, or portability, surface the conflict and propose the narrowest faithful alternative before acting.
 - Treat the active repository as the default working surface. Do not inspect, modify, orchestrate, or delete other repositories, external systems, or external paths unless the task clearly places them in scope.
 - Keep work within the agreed authority and scope. Surface a material conflict, uncertainty, or direction change rather than silently choosing one.
 
